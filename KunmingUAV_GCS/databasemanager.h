@@ -12,8 +12,8 @@ class DatabaseManager : public QObject
 
 public:
     static DatabaseManager* getInstance();
-    bool loginUser(QString username, QString password);
-    bool registerUser(const QString &username, const QString &password);
+    bool loginUser(QString username, QString password, bool isAdmin = false);
+    bool registerUser(const QString &username, const QString &password, bool isAdmin = false);
     QString getLastError() const;
 
 private:

@@ -5,6 +5,9 @@
 #include <QString>
 #include <QDebug>
 #include <QCloseEvent>
+#include <QRadioButton>
+#include <QButtonGroup>
+#include <QLayout>
 
 RegisterDialog::RegisterDialog(QWidget *parent) :
     QDialog(parent),
@@ -18,6 +21,97 @@ RegisterDialog::RegisterDialog(QWidget *parent) :
     // 设置按钮点击策略，避免快速双击
     ui->registerButton->setAutoRepeatDelay(1000);
     ui->registerButton->setAutoRepeatInterval(1000);
+    
+    // 添加用户类型选择单选框
+    QRadioButton *userRadioBtn = new QRadioButton("普通用户", this);
+    QRadioButton *adminRadioBtn = new QRadioButton("管理员", this);
+    
+    // 创建一个按钮组，确保只能选择其中一个选项
+    QButtonGroup *userTypeGroup = new QButtonGroup(this);
+    userTypeGroup->addButton(userRadioBtn);
+    userTypeGroup->addButton(adminRadioBtn);
+    
+    // 默认选择普通用户
+    userRadioBtn->setChecked(true);
+    
+    // 设置单选框的名称，方便后续通过findChild查找
+    userRadioBtn->setObjectName("userRadioBtn");
+    adminRadioBtn->setObjectName("adminRadioBtn");
+    
+    // 设置单选框的样式，确保可见性
+    userRadioBtn->setStyleSheet("color: white;");
+    adminRadioBtn->setStyleSheet("color: white;");
+    
+    // 将单选框添加到布局中
+    // 查找注册按钮所在的布局容器
+    QWidget *containerWidget = ui->registerButton->parentWidget();
+    if (containerWidget) {
+        QLayout *containerLayout = containerWidget->layout();
+        if (containerLayout) {
+            qDebug() << "RegisterDialog layout type:" << containerLayout->metaObject()->className();
+            
+            // 创建一个水平布局来容纳单选框
+            QHBoxLayout *radioLayout = new QHBoxLayout();
+            QLabel *typeLabel = new QLabel("用户类型：", this);
+            typeLabel->setStyleSheet("color: white;");
+            radioLayout->addWidget(typeLabel);
+            radioLayout->addWidget(userRadioBtn);
+            radioLayout->addWidget(adminRadioBtn);
+            radioLayout->addStretch();
+            
+            // 将单选框布局添加到容器布局中
+            // 如果是垂直布局，尝试插入到确认密码输入框和注册按钮之间
+            if (QVBoxLayout *vLayout = qobject_cast<QVBoxLayout*>(containerLayout)) {
+                int registerButtonIndex = vLayout->indexOf(ui->registerButton);
+                if (registerButtonIndex != -1) {
+                    vLayout->insertLayout(registerButtonIndex, radioLayout);
+                } else {
+                    // 如果找不到注册按钮的位置，直接添加到布局末尾
+                    vLayout->addLayout(radioLayout);
+                }
+            } else {
+                // 如果不是垂直布局，尝试转换为其他具体布局类型
+                if (QHBoxLayout *hLayout = qobject_cast<QHBoxLayout*>(containerLayout)) {
+                    hLayout->addLayout(radioLayout);
+                } else if (QGridLayout *gridLayout = qobject_cast<QGridLayout*>(containerLayout)) {
+                    // 在网格布局中添加一行
+                    int rowCount = gridLayout->rowCount();
+                    gridLayout->addWidget(typeLabel, rowCount, 0);
+                    gridLayout->addWidget(userRadioBtn, rowCount, 1);
+                    gridLayout->addWidget(adminRadioBtn, rowCount, 2);
+                } else {
+                    // 如果是其他布局类型，直接将单选框控件添加到布局中
+                    containerLayout->addWidget(typeLabel);
+                    containerLayout->addWidget(userRadioBtn);
+                    containerLayout->addWidget(adminRadioBtn);
+                }
+            }
+            
+            qDebug() << "RegisterDialog: Radio buttons added successfully";
+        } else {
+            qDebug() << "RegisterDialog: Container widget has no layout";
+            // 如果容器没有布局，创建一个垂直布局并添加所有控件
+            QVBoxLayout *newLayout = new QVBoxLayout(containerWidget);
+            newLayout->addWidget(ui->usernameEdit->parentWidget()); // 添加用户名输入框所在的布局
+            newLayout->addWidget(ui->passwordEdit->parentWidget()); // 添加密码输入框所在的布局
+            newLayout->addWidget(ui->confirmPasswordEdit->parentWidget()); // 添加确认密码输入框所在的布局
+            
+            // 创建单选框布局
+            QHBoxLayout *radioLayout = new QHBoxLayout();
+            QLabel *typeLabel = new QLabel("用户类型：", this);
+            typeLabel->setStyleSheet("color: white;");
+            radioLayout->addWidget(typeLabel);
+            radioLayout->addWidget(userRadioBtn);
+            radioLayout->addWidget(adminRadioBtn);
+            radioLayout->addStretch();
+            
+            newLayout->addLayout(radioLayout);
+            newLayout->addWidget(ui->registerButton);
+            newLayout->addWidget(ui->cancelButton);
+        }
+    } else {
+        qDebug() << "RegisterDialog: Cannot find container widget for register button";
+    }
 }
 
 RegisterDialog::~RegisterDialog()
@@ -66,8 +160,15 @@ void RegisterDialog::on_registerButton_clicked()
         return;
     }
     
+    // 获取用户类型选择
+    bool isAdmin = false;
+    QRadioButton *adminRadioBtn = findChild<QRadioButton*>("adminRadioBtn");
+    if (adminRadioBtn && adminRadioBtn->isChecked()) {
+        isAdmin = true;
+    }
+    
     DatabaseManager *dbManager = DatabaseManager::getInstance();
-    if (dbManager->registerUser(username, password)) {
+    if (dbManager->registerUser(username, password, isAdmin)) {
         // 保存注册成功的用户名
         registeredUsername = username;
         

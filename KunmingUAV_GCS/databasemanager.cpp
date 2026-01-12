@@ -48,11 +48,39 @@ bool DatabaseManager::initDatabase()
     }
 
     qDebug() << "Database connected successfully via ODBC!";
+    
+    // 创建users表（如果不存在）
+    QSqlQuery createUsersTable;
+    QString createUsersQuery = "CREATE TABLE IF NOT EXISTS users (" 
+                              "id INT PRIMARY KEY AUTO_INCREMENT, " 
+                              "username VARCHAR(50) UNIQUE NOT NULL, " 
+                              "password VARCHAR(255) NOT NULL, " 
+                              "role VARCHAR(20) NOT NULL DEFAULT 'operator')";
+    
+    if (!createUsersTable.exec(createUsersQuery)) {
+        qDebug() << "Create users table failed:" << createUsersTable.lastError().text();
+        lastError = createUsersTable.lastError().text();
+        return false;
+    }
+    
+    // 创建admins表（如果不存在）
+    QSqlQuery createAdminsTable;
+    QString createAdminsQuery = "CREATE TABLE IF NOT EXISTS admins (" 
+                              "id INT PRIMARY KEY AUTO_INCREMENT, " 
+                              "username VARCHAR(50) UNIQUE NOT NULL, " 
+                              "password VARCHAR(255) NOT NULL)";
+    
+    if (!createAdminsTable.exec(createAdminsQuery)) {
+        qDebug() << "Create admins table failed:" << createAdminsTable.lastError().text();
+        lastError = createAdminsTable.lastError().text();
+        return false;
+    }
+    
     lastError.clear();
     return true;
 }
 
-bool DatabaseManager::loginUser(QString username, QString password)
+bool DatabaseManager::loginUser(QString username, QString password, bool isAdmin)
 {
     lastError.clear(); // 清除之前的错误信息
     
@@ -66,7 +94,8 @@ bool DatabaseManager::loginUser(QString username, QString password)
     }
     
     QSqlQuery query;
-    query.prepare("SELECT * FROM users WHERE username = :username AND password = :password");
+    QString tableName = isAdmin ? "admins" : "users";
+    query.prepare(QString("SELECT * FROM %1 WHERE username = :username AND password = :password").arg(tableName));
     query.bindValue(":username", username);
     query.bindValue(":password", password);
     
@@ -79,9 +108,9 @@ bool DatabaseManager::loginUser(QString username, QString password)
     return query.next();
 }
 
-bool DatabaseManager::registerUser(const QString &username, const QString &password)
+bool DatabaseManager::registerUser(const QString &username, const QString &password, bool isAdmin)
 {
-    qDebug() << "Starting registration for user:" << username;
+    qDebug() << "Starting registration for" << (isAdmin ? "admin" : "user") << ":" << username;
     
     // 检查是否已经有注册请求在处理中
     if (isRegistering) {
@@ -104,9 +133,11 @@ bool DatabaseManager::registerUser(const QString &username, const QString &passw
         qDebug() << "Database connected successfully";
     }
     
+    QString tableName = isAdmin ? "admins" : "users";
+    
     // Check if username already exists
     QSqlQuery checkQuery;
-    checkQuery.prepare("SELECT id FROM users WHERE username = :username");
+    checkQuery.prepare(QString("SELECT id FROM %1 WHERE username = :username").arg(tableName));
     checkQuery.bindValue(":username", username);
     
     if (!checkQuery.exec()) {
@@ -125,7 +156,14 @@ bool DatabaseManager::registerUser(const QString &username, const QString &passw
     
     // Insert new user
     QSqlQuery insertQuery;
-    insertQuery.prepare("INSERT INTO users (username, password, role) VALUES (:username, :password, 'operator')");
+    if (isAdmin) {
+        // 管理员表没有role字段
+        insertQuery.prepare(QString("INSERT INTO %1 (username, password) VALUES (:username, :password)").arg(tableName));
+    } else {
+        // 普通用户表有role字段，默认设置为operator
+        insertQuery.prepare(QString("INSERT INTO %1 (username, password, role) VALUES (:username, :password, 'operator')").arg(tableName));
+    }
+    
     insertQuery.bindValue(":username", username);
     insertQuery.bindValue(":password", password);
     
@@ -136,7 +174,7 @@ bool DatabaseManager::registerUser(const QString &username, const QString &passw
         return false;
     }
     
-    qDebug() << "User registered successfully:" << username;
+    qDebug() << (isAdmin ? "Admin" : "User") << "registered successfully:" << username;
     lastError.clear();
     isRegistering = false; // 重置标志位
     return true;
