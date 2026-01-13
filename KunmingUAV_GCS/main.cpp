@@ -2,11 +2,21 @@
 #include "logindialog.h"
 #include "adminmainwindow.h"
 #include <QApplication>
+#include <QSslSocket> // <--- 记得加这个头文件
+#include <QDebug>     // <--- 还有这个
 
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
     
+    // --- 【测谎仪代码开始】 ---
+        qDebug() << "================ SSL CHECK ================";
+        qDebug() << "Support SSL: " << QSslSocket::supportsSsl();
+        qDebug() << "Build Version:" << QSslSocket::sslLibraryBuildVersionString();
+        qDebug() << "Loaded Version:" << QSslSocket::sslLibraryVersionString();
+        qDebug() << "===========================================";
+     // --- 【测谎仪代码结束】 ---
+
     LoginDialog loginDialog;
     if (loginDialog.exec() != QDialog::Accepted) {
         return 0;

@@ -248,9 +248,17 @@ Makefile: ../KunmingUAV_GCS/KunmingUAV_GCS.pro E:/Qt/5.14.2/mingw73_64/mkspecs/w
 		E:/Qt/5.14.2/mingw73_64/mkspecs/features/yacc.prf \
 		E:/Qt/5.14.2/mingw73_64/mkspecs/features/lex.prf \
 		../KunmingUAV_GCS/KunmingUAV_GCS.pro \
+		E:/Qt/5.14.2/mingw73_64/lib/Qt5Location.prl \
+		E:/Qt/5.14.2/mingw73_64/lib/Qt5PositioningQuick.prl \
+		E:/Qt/5.14.2/mingw73_64/lib/Qt5QuickWidgets.prl \
+		E:/Qt/5.14.2/mingw73_64/lib/Qt5Quick.prl \
 		E:/Qt/5.14.2/mingw73_64/lib/Qt5Widgets.prl \
 		E:/Qt/5.14.2/mingw73_64/lib/Qt5Gui.prl \
+		E:/Qt/5.14.2/mingw73_64/lib/Qt5QmlModels.prl \
+		E:/Qt/5.14.2/mingw73_64/lib/Qt5Qml.prl \
+		E:/Qt/5.14.2/mingw73_64/lib/Qt5Network.prl \
 		E:/Qt/5.14.2/mingw73_64/lib/Qt5Sql.prl \
+		E:/Qt/5.14.2/mingw73_64/lib/Qt5Positioning.prl \
 		E:/Qt/5.14.2/mingw73_64/lib/Qt5Core.prl \
 		E:/Qt/5.14.2/mingw73_64/lib/qtmain.prl \
 		E:/Qt/5.14.2/mingw73_64/mkspecs/features/build_pass.prf \
@@ -434,9 +442,17 @@ E:/Qt/5.14.2/mingw73_64/mkspecs/features/exceptions.prf:
 E:/Qt/5.14.2/mingw73_64/mkspecs/features/yacc.prf:
 E:/Qt/5.14.2/mingw73_64/mkspecs/features/lex.prf:
 ../KunmingUAV_GCS/KunmingUAV_GCS.pro:
+E:/Qt/5.14.2/mingw73_64/lib/Qt5Location.prl:
+E:/Qt/5.14.2/mingw73_64/lib/Qt5PositioningQuick.prl:
+E:/Qt/5.14.2/mingw73_64/lib/Qt5QuickWidgets.prl:
+E:/Qt/5.14.2/mingw73_64/lib/Qt5Quick.prl:
 E:/Qt/5.14.2/mingw73_64/lib/Qt5Widgets.prl:
 E:/Qt/5.14.2/mingw73_64/lib/Qt5Gui.prl:
+E:/Qt/5.14.2/mingw73_64/lib/Qt5QmlModels.prl:
+E:/Qt/5.14.2/mingw73_64/lib/Qt5Qml.prl:
+E:/Qt/5.14.2/mingw73_64/lib/Qt5Network.prl:
 E:/Qt/5.14.2/mingw73_64/lib/Qt5Sql.prl:
+E:/Qt/5.14.2/mingw73_64/lib/Qt5Positioning.prl:
 E:/Qt/5.14.2/mingw73_64/lib/Qt5Core.prl:
 E:/Qt/5.14.2/mingw73_64/lib/qtmain.prl:
 E:/Qt/5.14.2/mingw73_64/mkspecs/features/build_pass.prf:

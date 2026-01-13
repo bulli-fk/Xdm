@@ -5,4 +5,7 @@
         <file>resources/settings.png</file>
         <file>resources/signal.png</file>
     </qresource>
+    <qresource prefix="/">
+        <file>map.qml</file>
+    </qresource>
 </RCC>

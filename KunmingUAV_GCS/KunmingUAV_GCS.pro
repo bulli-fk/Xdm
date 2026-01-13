@@ -1,4 +1,4 @@
-QT       += core gui sql
+QT       += core gui network sql location positioning quick quickwidgets
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -31,7 +31,6 @@ HEADERS += \
     registerdialog.h
 
 FORMS += \
-    mainwindow.ui \
     logindialog.ui \
     registerdialog.ui
 
