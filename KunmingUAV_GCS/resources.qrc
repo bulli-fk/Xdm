@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/resources">
+        <file>resources/battery.png</file>
+        <file>resources/drone_icon.png</file>
+        <file>resources/settings.png</file>
+        <file>resources/signal.png</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,12 @@
+release/adminmainwindow.o
+release/main.o
+release/mainwindow.o
+release/databasemanager.o
+release/logindialog.o
+release/registerdialog.o
+release/qrc_resources.o
+release/moc_adminmainwindow.o
+release/moc_mainwindow.o
+release/moc_databasemanager.o
+release/moc_logindialog.o
+release/moc_registerdialog.o

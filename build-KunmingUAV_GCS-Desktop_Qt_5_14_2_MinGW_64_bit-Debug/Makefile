@@ -253,7 +253,8 @@ Makefile: ../KunmingUAV_GCS/KunmingUAV_GCS.pro E:/Qt/5.14.2/mingw73_64/mkspecs/w
 		E:/Qt/5.14.2/mingw73_64/lib/Qt5Sql.prl \
 		E:/Qt/5.14.2/mingw73_64/lib/Qt5Core.prl \
 		E:/Qt/5.14.2/mingw73_64/lib/qtmain.prl \
-		E:/Qt/5.14.2/mingw73_64/mkspecs/features/build_pass.prf
+		E:/Qt/5.14.2/mingw73_64/mkspecs/features/build_pass.prf \
+		../KunmingUAV_GCS/resources.qrc
 	$(QMAKE) -o Makefile ..\KunmingUAV_GCS\KunmingUAV_GCS.pro -spec win32-g++ "CONFIG+=debug" "CONFIG+=qml_debug"
 E:/Qt/5.14.2/mingw73_64/mkspecs/features/spec_pre.prf:
 E:/Qt/5.14.2/mingw73_64/mkspecs/qdevice.pri:
@@ -439,6 +440,7 @@ E:/Qt/5.14.2/mingw73_64/lib/Qt5Sql.prl:
 E:/Qt/5.14.2/mingw73_64/lib/Qt5Core.prl:
 E:/Qt/5.14.2/mingw73_64/lib/qtmain.prl:
 E:/Qt/5.14.2/mingw73_64/mkspecs/features/build_pass.prf:
+../KunmingUAV_GCS/resources.qrc:
 qmake: FORCE
 	@$(QMAKE) -o Makefile ..\KunmingUAV_GCS\KunmingUAV_GCS.pro -spec win32-g++ "CONFIG+=debug" "CONFIG+=qml_debug"
 

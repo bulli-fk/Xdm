@@ -12,7 +12,8 @@
 LoginDialog::LoginDialog(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::LoginDialog),
-    isRegisterDialogShown(false)
+    isRegisterDialogShown(false),
+    adminLogin(false)
 {
     ui->setupUi(this);
     setupStyle();
@@ -142,6 +143,8 @@ void LoginDialog::on_loginButton_clicked()
     
     DatabaseManager *dbManager = DatabaseManager::getInstance();
     if (dbManager->loginUser(username, password, isAdmin)) {
+        // 登录成功，保存用户类型
+        this->adminLogin = isAdmin;
         accept();
     } else {
         QString errorMsg = dbManager->getLastError();
@@ -182,6 +185,11 @@ void LoginDialog::showRegisterDialog()
     
     // 重置注册窗口显示标志位
     isRegisterDialogShown = false;
+}
+
+bool LoginDialog::isAdmin() const
+{
+    return adminLogin;
 }
 
 void LoginDialog::setupStyle()

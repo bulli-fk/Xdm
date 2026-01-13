@@ -184,3 +184,8 @@ QString DatabaseManager::getLastError() const
 {
     return lastError;
 }
+
+QSqlDatabase& DatabaseManager::getDatabase()
+{
+    return db;
+}

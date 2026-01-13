@@ -15,6 +15,7 @@ public:
     bool loginUser(QString username, QString password, bool isAdmin = false);
     bool registerUser(const QString &username, const QString &password, bool isAdmin = false);
     QString getLastError() const;
+    QSqlDatabase& getDatabase();
 
 private:
     DatabaseManager(QObject *parent = nullptr);
