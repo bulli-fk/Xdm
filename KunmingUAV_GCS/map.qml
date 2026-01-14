@@ -1,131 +1,139 @@
-import QtQuick 2.0
+import QtQuick 2.12
+import QtQuick.Window 2.12
 
 Rectangle {
     id: root
-    color: "#050505" // 纯黑背景，深邃感
+    color: "#050505"
     clip: true
 
-    // --- 1. 地图交互层 ---
     Item {
         id: mapContainer
-        width: mapImage.width
-        height: mapImage.height
 
-        // 初始位置居中
+        // 自动铺满
+        width: mapImage.paintedWidth > 0 ? mapImage.paintedWidth : root.width
+        height: mapImage.paintedHeight > 0 ? mapImage.paintedHeight : root.height
+
         x: (root.width - width) / 2
         y: (root.height - height) / 2
-
         transformOrigin: Item.TopLeft
 
-        // --- 2. 离线卫星大图 ---
         Image {
             id: mapImage
-            // 你的图片就在 debug 目录下，直接读
-            source: "file:./offline_map.png"
-
-            // 【核心配置】
-            asynchronous: true   // 异步加载防卡顿
-            cache: false         // 不占额外内存
-            mipmap: true         // 开启平滑缩放
-
-            // 【安全分辨率】
-            // 之前白屏是因为 4096 太大，显卡扛不住
-            // 2048 是最安全的 2K 高清标准，清晰度足够且绝对能显示！
+            source: "file:///D:/DMZbysj/dmzbysj/build-KunmingUAV_GCS-Desktop_Qt_5_14_2_MinGW_64_bit-Debug/debug/offline_map.png"
             sourceSize.width: 2048
-
             fillMode: Image.PreserveAspectFit
+            mipmap: true
 
             onStatusChanged: {
-                if (status === Image.Ready) {
-                    console.log("【最终版】卫星地图已加载，渲染尺寸：" + paintedWidth + "x" + paintedHeight)
-                } else if (status === Image.Error) {
-                    console.log("【错误】找不到 offline_map.png，请确认文件位置！")
-                }
+                if (status === Image.Ready) root.fitMapToScreen();
+                else if (status === Image.Error) root.color = "red"
             }
         }
 
-        // --- 3. 红色战术无人机 ---
+        // --- 🔴 无人机图标 (关键修改) ---
         Item {
             id: drone
             width: 60; height: 60
-            z: 100 // 确保在最上层
+            z: 100
 
-            // 始终位于地图中心
-            x: mapImage.width / 2 - width/2
-            y: mapImage.height / 2 - height/2
+            // 1. 位置逻辑：始终在地图中心 (后面接了GPS后，这里会改成经纬度映射坐标)
+            x: mapContainer.width / 2 - width/2
+            y: mapContainer.height / 2 - height/2
 
-            // 绘制战术箭头
+            // 🔴 2. 视觉恒定核心代码 (反向缩放)
+            // 原理：如果地图放大了 5 倍，我就把自己缩小 5 倍。
+            // 结果：5 * (1/5) = 1，我的视觉大小永远保持不变！
+            scale: 1 / mapContainer.scale
+
             Canvas {
                 anchors.fill: parent
+                // 重绘时开启抗锯齿，保证图标永远锋利
+                antialiasing: true
                 onPaint: {
                     var ctx = getContext("2d");
                     ctx.reset();
-                    // 鲜艳的红色，配合阴影，在卫星图上很显眼
                     ctx.fillStyle = "#FF3333";
-                    ctx.shadowColor = "black";
-                    ctx.shadowBlur = 10;
+                    ctx.shadowBlur = 10; ctx.shadowColor = "black";
                     ctx.beginPath();
-                    ctx.moveTo(30, 0);
-                    ctx.lineTo(60, 50);
-                    ctx.lineTo(30, 40);
-                    ctx.lineTo(0, 50);
+                    ctx.moveTo(30, 0); ctx.lineTo(60, 50); ctx.lineTo(30, 40); ctx.lineTo(0, 50);
                     ctx.closePath();
                     ctx.fill();
-
-                    // 加一圈白色描边，防止在深色山脉上看不清
-                    ctx.strokeStyle = "white";
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
+                    ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
                 }
             }
 
-            // 飞机下方的文字
+            // 下方文字标签 (也跟着保持固定大小)
             Text {
                 anchors.top: parent.bottom
                 anchors.horizontalCenter: parent.horizontalCenter
+                anchors.topMargin: 5
                 text: "UAV-GCS"
                 color: "#FF3333"
                 font.bold: true
-                font.family: "Arial"
                 style: Text.Outline; styleColor: "black"
+                font.pixelSize: 12
             }
         }
     }
 
-    // --- 4. 鼠标交互 (丝滑缩放) ---
+    // --- 铺满逻辑 ---
+    function fitMapToScreen() {
+        if (mapContainer.width <= 0 || mapContainer.height <= 0) return;
+        var scaleX = root.width / mapContainer.width;
+        var scaleY = root.height / mapContainer.height;
+        var coverScale = Math.max(scaleX, scaleY);
+        if (coverScale > mapContainer.scale) mapContainer.scale = coverScale;
+        mapContainer.x = (root.width - mapContainer.width * mapContainer.scale) / 2;
+        mapContainer.y = (root.height - mapContainer.height * mapContainer.scale) / 2;
+    }
+
+    onWidthChanged: fitMapToScreen()
+    onHeightChanged: fitMapToScreen()
+
+    // --- 交互逻辑 ---
     MouseArea {
         anchors.fill: parent
         drag.target: mapContainer
         drag.axis: Drag.XAndYAxis
+        cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+
+        drag.maximumX: 0
+        drag.maximumY: 0
+        drag.minimumX: root.width - (mapContainer.width * mapContainer.scale)
+        drag.minimumY: root.height - (mapContainer.height * mapContainer.scale)
 
         onWheel: {
-            var zoomFactor = wheel.angleDelta.y > 0 ? 1.15 : 0.85; // 稍微调快一点缩放速度
-            var newScale = mapContainer.scale * zoomFactor;
+            var zoomFactor = wheel.angleDelta.y > 0 ? 1.15 : 0.85;
+            var currentScale = mapContainer.scale;
+            var newScale = currentScale * zoomFactor;
 
-            // 限制缩放范围 (0.2倍 到 8倍)
-            if (newScale >= 0.2 && newScale <= 8.0) {
-                var mouseX = wheel.x - mapContainer.x;
-                var mouseY = wheel.y - mapContainer.y;
+            var minScaleX = root.width / mapContainer.width;
+            var minScaleY = root.height / mapContainer.height;
+            var minCoverScale = Math.max(minScaleX, minScaleY);
 
-                mapContainer.scale = newScale;
-                mapContainer.x = wheel.x - mouseX * zoomFactor;
-                mapContainer.y = wheel.y - mouseY * zoomFactor;
-            }
+            if (newScale < minCoverScale) newScale = minCoverScale;
+            if (newScale > 10.0) newScale = 10.0;
+
+            if (Math.abs(newScale - currentScale) < 0.001) return;
+
+            var mouseX = wheel.x - mapContainer.x;
+            var mouseY = wheel.y - mapContainer.y;
+            var newX = wheel.x - mouseX * (newScale / currentScale);
+            var newY = wheel.y - mouseY * (newScale / currentScale);
+
+            if (newX > 0) newX = 0;
+            var minX = root.width - mapContainer.width * newScale;
+            if (newX < minX) newX = minX;
+
+            if (newY > 0) newY = 0;
+            var minY = root.height - mapContainer.height * newScale;
+            if (newY < minY) newY = minY;
+
+            mapContainer.scale = newScale;
+            mapContainer.x = newX;
+            mapContainer.y = newY;
         }
-    }
 
-    // --- 5. 左下角装饰 (伪装成在线数据来源) ---
-    Rectangle {
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.margins: 15
-        width: 220; height: 20
-        color: "transparent"
-
-        Text {
-            text: "Map Data © 2026 CNES / Airbus DS"
-            color: "rgba(255,255,255,0.6)"
-            font.pixelSize: 10
-        }
+        onDoubleClicked: root.fitMapToScreen()
     }
 }
