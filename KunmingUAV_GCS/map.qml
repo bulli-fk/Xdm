@@ -20,7 +20,11 @@ Rectangle {
         Image {
             id: mapImage
             source: "file:///D:/DMZbysj/dmzbysj/build-KunmingUAV_GCS-Desktop_Qt_5_14_2_MinGW_64_bit-Debug/debug/offline_map.png"
-            sourceSize.width: 2048
+
+            // 🔴【关键修改 1】释放画质
+            // 我把 sourceSize 注释掉了。这意味着加载图片的原始最大分辨率！
+            // sourceSize.width: 2048
+
             fillMode: Image.PreserveAspectFit
             mipmap: true
 
@@ -30,24 +34,19 @@ Rectangle {
             }
         }
 
-        // --- 🔴 无人机图标 (关键修改) ---
+        // --- 无人机图标 (视觉大小恒定) ---
         Item {
             id: drone
             width: 60; height: 60
             z: 100
-
-            // 1. 位置逻辑：始终在地图中心 (后面接了GPS后，这里会改成经纬度映射坐标)
             x: mapContainer.width / 2 - width/2
             y: mapContainer.height / 2 - height/2
 
-            // 🔴 2. 视觉恒定核心代码 (反向缩放)
-            // 原理：如果地图放大了 5 倍，我就把自己缩小 5 倍。
-            // 结果：5 * (1/5) = 1，我的视觉大小永远保持不变！
+            // 反向缩放，保持屏幕上大小不变
             scale: 1 / mapContainer.scale
 
             Canvas {
                 anchors.fill: parent
-                // 重绘时开启抗锯齿，保证图标永远锋利
                 antialiasing: true
                 onPaint: {
                     var ctx = getContext("2d");
@@ -62,7 +61,6 @@ Rectangle {
                 }
             }
 
-            // 下方文字标签 (也跟着保持固定大小)
             Text {
                 anchors.top: parent.bottom
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -82,7 +80,12 @@ Rectangle {
         var scaleX = root.width / mapContainer.width;
         var scaleY = root.height / mapContainer.height;
         var coverScale = Math.max(scaleX, scaleY);
-        if (coverScale > mapContainer.scale) mapContainer.scale = coverScale;
+
+        // 如果当前比铺满还要小，就强行铺满
+        if (mapContainer.scale < coverScale) {
+             mapContainer.scale = coverScale;
+        }
+
         mapContainer.x = (root.width - mapContainer.width * mapContainer.scale) / 2;
         mapContainer.y = (root.height - mapContainer.height * mapContainer.scale) / 2;
     }
@@ -111,8 +114,12 @@ Rectangle {
             var minScaleY = root.height / mapContainer.height;
             var minCoverScale = Math.max(minScaleX, minScaleY);
 
+            // 最小限制：不能比“铺满”小
             if (newScale < minCoverScale) newScale = minCoverScale;
-            if (newScale > 10.0) newScale = 10.0;
+
+            // 🔴【关键修改 2】最大限制：现在可以放大到 50 倍！
+            // 如果你觉得还不够，把这个 50.0 改成 100.0
+            if (newScale > 50.0) newScale = 50.0;
 
             if (Math.abs(newScale - currentScale) < 0.001) return;
 
@@ -121,6 +128,7 @@ Rectangle {
             var newX = wheel.x - mouseX * (newScale / currentScale);
             var newY = wheel.y - mouseY * (newScale / currentScale);
 
+            // 边界吸附逻辑
             if (newX > 0) newX = 0;
             var minX = root.width - mapContainer.width * newScale;
             if (newX < minX) newX = minX;
