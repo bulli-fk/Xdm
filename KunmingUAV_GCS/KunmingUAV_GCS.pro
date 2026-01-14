@@ -17,6 +17,7 @@ DEFINES += QT_DEPRECATED_WARNINGS
 
 SOURCES += \
     adminmainwindow.cpp \
+    dronebridge.cpp \
     main.cpp \
     mainwindow.cpp \
     databasemanager.cpp \
@@ -25,6 +26,7 @@ SOURCES += \
 
 HEADERS += \
     adminmainwindow.h \
+    dronebridge.h \
     mainwindow.h \
     databasemanager.h \
     logindialog.h \

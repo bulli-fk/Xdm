@@ -1,147 +1,223 @@
 import QtQuick 2.12
 import QtQuick.Window 2.12
+import QtLocation 5.12
+import QtPositioning 5.12
 
 Rectangle {
     id: root
     color: "#050505"
     clip: true
 
-    Item {
-        id: mapContainer
+    property bool isOnlineMode: false
+    property double centerLat: 25.04
+    property double centerLon: 102.73
+    property double pixelsPerDegree: 200000.0
 
-        // 自动铺满
-        width: mapImage.paintedWidth > 0 ? mapImage.paintedWidth : root.width
-        height: mapImage.paintedHeight > 0 ? mapImage.paintedHeight : root.height
+    ListModel { id: waypointsModel }
 
-        x: (root.width - width) / 2
-        y: (root.height - height) / 2
-        transformOrigin: Item.TopLeft
-
-        Image {
-            id: mapImage
-            source: "file:///D:/DMZbysj/dmzbysj/build-KunmingUAV_GCS-Desktop_Qt_5_14_2_MinGW_64_bit-Debug/debug/offline_map.png"
-
-            // 🔴【关键修改 1】释放画质
-            // 我把 sourceSize 注释掉了。这意味着加载图片的原始最大分辨率！
-            // sourceSize.width: 2048
-
-            fillMode: Image.PreserveAspectFit
-            mipmap: true
-
-            onStatusChanged: {
-                if (status === Image.Ready) root.fitMapToScreen();
-                else if (status === Image.Error) root.color = "red"
-            }
-        }
-
-        // --- 无人机图标 (视觉大小恒定) ---
-        Item {
-            id: drone
-            width: 60; height: 60
-            z: 100
-            x: mapContainer.width / 2 - width/2
-            y: mapContainer.height / 2 - height/2
-
-            // 反向缩放，保持屏幕上大小不变
-            scale: 1 / mapContainer.scale
-
-            Canvas {
-                anchors.fill: parent
-                antialiasing: true
-                onPaint: {
-                    var ctx = getContext("2d");
-                    ctx.reset();
-                    ctx.fillStyle = "#FF3333";
-                    ctx.shadowBlur = 10; ctx.shadowColor = "black";
-                    ctx.beginPath();
-                    ctx.moveTo(30, 0); ctx.lineTo(60, 50); ctx.lineTo(30, 40); ctx.lineTo(0, 50);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
-                }
-            }
-
-            Text {
-                anchors.top: parent.bottom
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.topMargin: 5
-                text: "UAV-GCS"
-                color: "#FF3333"
-                font.bold: true
-                style: Text.Outline; styleColor: "black"
-                font.pixelSize: 12
+    // --- 定位组件 ---
+    PositionSource {
+        id: myPositionSource
+        active: true; updateInterval: 1000
+        onPositionChanged: {
+            var coord = myPositionSource.position.coordinate;
+            if (onlineMap.zoomLevel < 5 && root.isOnlineMode) {
+                onlineMap.center = coord; onlineMap.zoomLevel = 15;
             }
         }
     }
 
-    // --- 铺满逻辑 ---
-    function fitMapToScreen() {
-        if (mapContainer.width <= 0 || mapContainer.height <= 0) return;
-        var scaleX = root.width / mapContainer.width;
-        var scaleY = root.height / mapContainer.height;
-        var coverScale = Math.max(scaleX, scaleY);
+    // --- 在线地图 ---
+    Plugin {
+        id: mapPlugin; name: "osm"
+        PluginParameter { name: "osm.userAgent"; value: "KunmingGCS/1.0" }
+        PluginParameter { name: "osm.mapping.cache.directory"; value: "osm_cache" }
+    }
 
-        // 如果当前比铺满还要小，就强行铺满
-        if (mapContainer.scale < coverScale) {
-             mapContainer.scale = coverScale;
+    Map {
+        id: onlineMap
+        anchors.fill: parent
+        visible: root.isOnlineMode; enabled: root.isOnlineMode
+        plugin: mapPlugin
+        center: QtPositioning.coordinate(root.centerLat, root.centerLon)
+        zoomLevel: 14; gesture.enabled: true
+
+        // 你的位置 (蓝点)
+        MapQuickItem {
+            visible: myPositionSource.position.latitudeValid
+            coordinate: myPositionSource.position.coordinate
+            anchorPoint.x: 10; anchorPoint.y: 10
+            sourceItem: Rectangle { width: 20; height: 20; radius: 10; color: "#007AFF"; border.width: 2; border.color: "white" }
         }
 
+        // 无人机图标
+        MapQuickItem {
+            coordinate: QtPositioning.coordinate(
+                droneBridge.latitude === 0 ? onlineMap.center.latitude : droneBridge.latitude,
+                droneBridge.longitude === 0 ? onlineMap.center.longitude : droneBridge.longitude
+            )
+            z: 999; anchorPoint.x: 30; anchorPoint.y: 30
+            sourceItem: Canvas {
+                width: 60; height: 60
+                onPaint: {
+                    var ctx = getContext("2d"); ctx.reset();
+                    ctx.fillStyle = "#FF3333"; ctx.shadowBlur = 5; ctx.shadowColor = "black";
+                    ctx.beginPath(); ctx.moveTo(30, 0); ctx.lineTo(60, 50); ctx.lineTo(30, 40); ctx.lineTo(0, 50); ctx.closePath();
+                    ctx.fill(); ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
+                }
+                onVisibleChanged: if(visible) requestPaint(); Component.onCompleted: requestPaint()
+            }
+        }
+    }
+
+    // --- 离线地图 ---
+    Item {
+        id: offlineGroup
+        anchors.fill: parent
+        visible: !root.isOnlineMode; enabled: !root.isOnlineMode; clip: true
+
+        Item {
+            id: mapContainer
+            width: (visible && mapImage.paintedWidth > 0) ? mapImage.paintedWidth : root.width
+            height: (visible && mapImage.paintedHeight > 0) ? mapImage.paintedHeight : root.height
+            x: (root.width - width) / 2; y: (root.height - height) / 2
+            transformOrigin: Item.TopLeft
+
+            Image {
+                id: mapImage
+                source: "file:///D:/DMZbysj/dmzbysj/build-KunmingUAV_GCS-Desktop_Qt_5_14_2_MinGW_64_bit-Debug/debug/offline_map.png"
+                fillMode: Image.PreserveAspectFit; mipmap: true
+                onStatusChanged: if (status === Image.Ready && !root.isOnlineMode) root.fitMapToScreen()
+            }
+
+            // 离线航线绘制
+            Canvas {
+                id: routeCanvas
+                anchors.fill: parent
+                visible: offlineGroup.visible
+                onPaint: {
+                    var ctx = getContext("2d");
+                    ctx.reset();
+                    if (waypointsModel.count < 2) return;
+                    ctx.lineWidth = 4 / mapContainer.scale;
+                    ctx.strokeStyle = "#00FF00";
+                    ctx.beginPath();
+                    ctx.moveTo(waypointsModel.get(0).x, waypointsModel.get(0).y);
+                    for (var i = 1; i < waypointsModel.count; i++) {
+                        ctx.lineTo(waypointsModel.get(i).x, waypointsModel.get(i).y);
+                    }
+                    ctx.stroke();
+                }
+            }
+            onScaleChanged: if(offlineGroup.visible) routeCanvas.requestPaint()
+
+            // 离线无人机
+            Item {
+                width: 60; height: 60; z: 100; scale: 1 / mapContainer.scale
+                x: (droneBridge.longitude - centerLon) * pixelsPerDegree + (mapContainer.width / 2) - width/2
+                y: (centerLat - droneBridge.latitude) * pixelsPerDegree + (mapContainer.height / 2) - height/2
+                Canvas {
+                    anchors.fill: parent
+                    onPaint: {
+                        var ctx = getContext("2d"); ctx.reset();
+                        ctx.fillStyle = "#FF3333"; ctx.beginPath(); ctx.moveTo(30, 0); ctx.lineTo(60, 50); ctx.lineTo(30, 40); ctx.lineTo(0, 50); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent; enabled: offlineGroup.visible
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            drag.target: mapContainer; drag.axis: Drag.XAndYAxis
+
+            onClicked: {
+                if (mouse.button === Qt.RightButton) {
+                    var relX = (mouse.x - mapContainer.x) / mapContainer.scale;
+                    var relY = (mouse.y - mapContainer.y) / mapContainer.scale;
+                    waypointsModel.append({ "x": relX, "y": relY });
+                    routeCanvas.requestPaint();
+                }
+            }
+
+            onWheel: {
+                if (!root.isOnlineMode) {
+                    var zoomFactor = wheel.angleDelta.y > 0 ? 1.15 : 0.85;
+                    var currentScale = mapContainer.scale;
+                    var newScale = currentScale * zoomFactor;
+
+                    // 限制缩放范围
+                    if (newScale < 0.5) newScale = 0.5;
+                    if (newScale > 50.0) newScale = 50.0;
+
+                    var mouseX = wheel.x - mapContainer.x;
+                    var mouseY = wheel.y - mapContainer.y;
+
+                    mapContainer.scale = newScale;
+                    mapContainer.x = wheel.x - mouseX * (newScale / currentScale);
+                    mapContainer.y = wheel.y - mouseY * (newScale / currentScale);
+                }
+            }
+            onDoubleClicked: root.fitMapToScreen()
+        }
+    }
+
+    function fitMapToScreen() {
+        if (mapContainer.width <= 0) return;
+        var s = Math.max(root.width / mapContainer.width, root.height / mapContainer.height);
+        if (mapContainer.scale < s) mapContainer.scale = s;
         mapContainer.x = (root.width - mapContainer.width * mapContainer.scale) / 2;
         mapContainer.y = (root.height - mapContainer.height * mapContainer.scale) / 2;
     }
 
-    onWidthChanged: fitMapToScreen()
-    onHeightChanged: fitMapToScreen()
+    onWidthChanged: if(!root.isOnlineMode) fitMapToScreen()
 
-    // --- 交互逻辑 ---
-    MouseArea {
-        anchors.fill: parent
-        drag.target: mapContainer
-        drag.axis: Drag.XAndYAxis
-        cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-
-        drag.maximumX: 0
-        drag.maximumY: 0
-        drag.minimumX: root.width - (mapContainer.width * mapContainer.scale)
-        drag.minimumY: root.height - (mapContainer.height * mapContainer.scale)
-
-        onWheel: {
-            var zoomFactor = wheel.angleDelta.y > 0 ? 1.15 : 0.85;
-            var currentScale = mapContainer.scale;
-            var newScale = currentScale * zoomFactor;
-
-            var minScaleX = root.width / mapContainer.width;
-            var minScaleY = root.height / mapContainer.height;
-            var minCoverScale = Math.max(minScaleX, minScaleY);
-
-            // 最小限制：不能比“铺满”小
-            if (newScale < minCoverScale) newScale = minCoverScale;
-
-            // 🔴【关键修改 2】最大限制：现在可以放大到 50 倍！
-            // 如果你觉得还不够，把这个 50.0 改成 100.0
-            if (newScale > 50.0) newScale = 50.0;
-
-            if (Math.abs(newScale - currentScale) < 0.001) return;
-
-            var mouseX = wheel.x - mapContainer.x;
-            var mouseY = wheel.y - mapContainer.y;
-            var newX = wheel.x - mouseX * (newScale / currentScale);
-            var newY = wheel.y - mouseY * (newScale / currentScale);
-
-            // 边界吸附逻辑
-            if (newX > 0) newX = 0;
-            var minX = root.width - mapContainer.width * newScale;
-            if (newX < minX) newX = minX;
-
-            if (newY > 0) newY = 0;
-            var minY = root.height - mapContainer.height * newScale;
-            if (newY < minY) newY = minY;
-
-            mapContainer.scale = newScale;
-            mapContainer.x = newX;
-            mapContainer.y = newY;
+    // --- 切换按钮 ---
+    Rectangle {
+        z: 999; width: 140; height: 35
+        anchors.right: parent.right; anchors.top: parent.top; anchors.topMargin: 70; anchors.rightMargin: 20
+        radius: 6; color: "white"; border.color: "#ccc"
+        Row {
+            anchors.centerIn: parent; spacing: 5
+            Rectangle { width: 8; height: 8; radius: 4; color: root.isOnlineMode ? "#00FF00" : "#888"; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: root.isOnlineMode ? "在线模式 (OSM)" : "离线模式 (SAT)"; font.bold: true; color: "#333"; anchors.verticalCenter: parent.verticalCenter }
         }
+        MouseArea {
+            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+            onClicked: { root.isOnlineMode = !root.isOnlineMode; if (!root.isOnlineMode) root.fitMapToScreen() }
+        }
+    }
 
-        onDoubleClicked: root.fitMapToScreen()
+    // ==========================================
+    // 🔴 HUD 数据悬浮窗 (已修复 Qt 5.14 兼容性)
+    // ==========================================
+    Column {
+        id: flightInfoHUD
+        z: 999
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: 20
+        spacing: 5
+
+        Text {
+            text: "飞行高度: " + droneBridge.altitude + "m"
+            color: "white"; font.pixelSize: 16; font.family: "Microsoft YaHei"; font.bold: true
+            style: Text.Outline; styleColor: "black"
+        }
+        Text {
+            text: "Home点: " + droneBridge.distance
+            color: "white"; font.pixelSize: 16; font.family: "Microsoft YaHei"; font.bold: true
+            style: Text.Outline; styleColor: "black"
+        }
+        Text {
+            text: "水平速度: " + droneBridge.horizontalSpeed + "m/s"
+            color: "white"; font.pixelSize: 16; font.family: "Microsoft YaHei"; font.bold: true
+            style: Text.Outline; styleColor: "black"
+        }
+        Text {
+            text: "垂直速度: " + droneBridge.verticalSpeed + "m/s"
+            color: "white"; font.pixelSize: 16; font.family: "Microsoft YaHei"; font.bold: true
+            style: Text.Outline; styleColor: "black"
+        }
     }
 }
