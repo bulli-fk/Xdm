@@ -50,7 +50,7 @@ Rectangle {
             sourceItem: Rectangle { width: 20; height: 20; radius: 10; color: "#007AFF"; border.width: 2; border.color: "white" }
         }
 
-        // 无人机图标
+        // 🔴 在线模式无人机图标
         MapQuickItem {
             coordinate: QtPositioning.coordinate(
                 droneBridge.latitude === 0 ? onlineMap.center.latitude : droneBridge.latitude,
@@ -59,13 +59,16 @@ Rectangle {
             z: 999; anchorPoint.x: 30; anchorPoint.y: 30
             sourceItem: Canvas {
                 width: 60; height: 60
+                // 绑定旋转角度（从 C++ 字符串中解析出角度数值）
+                rotation: droneBridge.distance.split(', ')[1].replace("°", "")
                 onPaint: {
                     var ctx = getContext("2d"); ctx.reset();
                     ctx.fillStyle = "#FF3333"; ctx.shadowBlur = 5; ctx.shadowColor = "black";
-                    ctx.beginPath(); ctx.moveTo(30, 0); ctx.lineTo(60, 50); ctx.lineTo(30, 40); ctx.lineTo(0, 50); ctx.closePath();
+                    ctx.beginPath(); ctx.moveTo(30, 5); ctx.lineTo(55, 50); ctx.lineTo(30, 40); ctx.lineTo(5, 50); ctx.closePath();
                     ctx.fill(); ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
                 }
-                onVisibleChanged: if(visible) requestPaint(); Component.onCompleted: requestPaint()
+                // 监听 C++ 信号强制刷新
+                Connections { target: droneBridge; onPositionChanged: sourceItem.requestPaint() }
             }
         }
     }
@@ -111,16 +114,22 @@ Rectangle {
             }
             onScaleChanged: if(offlineGroup.visible) routeCanvas.requestPaint()
 
-            // 离线无人机
+            // 🔴 离线模式无人机图标
             Item {
                 width: 60; height: 60; z: 100; scale: 1 / mapContainer.scale
                 x: (droneBridge.longitude - centerLon) * pixelsPerDegree + (mapContainer.width / 2) - width/2
                 y: (centerLat - droneBridge.latitude) * pixelsPerDegree + (mapContainer.height / 2) - height/2
+
+                // 绑定 C++ 的航向角
+                rotation: droneBridge.distance.split(', ')[1].replace("°", "")
+
                 Canvas {
                     anchors.fill: parent
                     onPaint: {
                         var ctx = getContext("2d"); ctx.reset();
-                        ctx.fillStyle = "#FF3333"; ctx.beginPath(); ctx.moveTo(30, 0); ctx.lineTo(60, 50); ctx.lineTo(30, 40); ctx.lineTo(0, 50); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
+                        ctx.fillStyle = "#FF3333";
+                        ctx.beginPath(); ctx.moveTo(30, 5); ctx.lineTo(55, 50); ctx.lineTo(30, 40); ctx.lineTo(5, 50); ctx.closePath();
+                        ctx.fill(); ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
                     }
                 }
             }
@@ -130,7 +139,6 @@ Rectangle {
             anchors.fill: parent; enabled: offlineGroup.visible
             acceptedButtons: Qt.LeftButton | Qt.RightButton
 
-            // --- 限制拖拽逻辑 ---
             drag.target: mapContainer
             drag.axis: Drag.XAndYAxis
             drag.maximumX: 0
@@ -153,7 +161,6 @@ Rectangle {
                     var currentScale = mapContainer.scale;
                     var newScale = currentScale * zoomFactor;
 
-                    // 🔴 限制最小缩放：不能缩得比屏幕还小
                     var minS = Math.max(root.width / mapContainer.width, root.height / mapContainer.height);
                     if (newScale < minS) newScale = minS;
                     if (newScale > 50.0) newScale = 50.0;
@@ -164,7 +171,6 @@ Rectangle {
                     var nextX = wheel.x - mouseX * (newScale / currentScale);
                     var nextY = wheel.y - mouseY * (newScale / currentScale);
 
-                    // 🔴 缩放后同步限制位置，防止露出黑边
                     if (nextX > 0) nextX = 0;
                     if (nextY > 0) nextY = 0;
                     var minX = root.width - mapContainer.width * newScale;

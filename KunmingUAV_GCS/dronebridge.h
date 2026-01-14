@@ -9,9 +9,9 @@ class DroneBridge : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString altitude READ altitude NOTIFY dataChanged)
-    Q_PROPERTY(QString horizontalSpeed READ horizontalSpeed NOTIFY dataChanged) // 改名：水平速度
-    Q_PROPERTY(QString verticalSpeed READ verticalSpeed NOTIFY dataChanged)     // 新增：垂直速度
-    Q_PROPERTY(QString distance READ distance NOTIFY dataChanged)               // 新增：Home点距离
+    Q_PROPERTY(QString horizontalSpeed READ horizontalSpeed NOTIFY dataChanged)
+    Q_PROPERTY(QString verticalSpeed READ verticalSpeed NOTIFY dataChanged)
+    Q_PROPERTY(QString distance READ distance NOTIFY dataChanged)
     Q_PROPERTY(QString battery READ battery NOTIFY dataChanged)
     Q_PROPERTY(double latitude READ latitude NOTIFY positionChanged)
     Q_PROPERTY(double longitude READ longitude NOTIFY positionChanged)
@@ -31,6 +31,12 @@ public:
 
     Q_INVOKABLE void toggleConnection();
 
+    // 🔴 手动控制接口
+    void manualAltitude(double delta);
+    void manualYaw(double delta);
+    void manualSpeed(double delta);
+    void manualSlide(double delta);
+
 private slots:
     void simulateFlight();
 
@@ -42,16 +48,14 @@ signals:
 private:
     QString m_altitude = "0.0";
     QString m_speed = "0.0";
-    QString m_vSpeed = "0.0"; // 垂直速度
-    QString m_dist = "0m, 0°"; // 距离和角度
-    QString m_battery = "0%";
-
-    double m_lat = 0;
-    double m_lon = 0;
-    double m_angle = 0;
-
+    QString m_vSpeed = "0.0";
+    QString m_dist = "0m, 0°";
+    QString m_battery = "100%";
+    double m_lat = 25.04;
+    double m_lon = 102.73;
+    double m_angle = 0; // 航向角
     bool m_connected = false;
     QTimer *m_timer;
 };
 
-#endif // DRONEBRIDGE_H
+#endif
