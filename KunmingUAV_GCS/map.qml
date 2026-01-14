@@ -129,7 +129,14 @@ Rectangle {
         MouseArea {
             anchors.fill: parent; enabled: offlineGroup.visible
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            drag.target: mapContainer; drag.axis: Drag.XAndYAxis
+
+            // --- 限制拖拽逻辑 ---
+            drag.target: mapContainer
+            drag.axis: Drag.XAndYAxis
+            drag.maximumX: 0
+            drag.maximumY: 0
+            drag.minimumX: root.width - (mapContainer.width * mapContainer.scale)
+            drag.minimumY: root.height - (mapContainer.height * mapContainer.scale)
 
             onClicked: {
                 if (mouse.button === Qt.RightButton) {
@@ -146,16 +153,28 @@ Rectangle {
                     var currentScale = mapContainer.scale;
                     var newScale = currentScale * zoomFactor;
 
-                    // 限制缩放范围
-                    if (newScale < 0.5) newScale = 0.5;
+                    // 🔴 限制最小缩放：不能缩得比屏幕还小
+                    var minS = Math.max(root.width / mapContainer.width, root.height / mapContainer.height);
+                    if (newScale < minS) newScale = minS;
                     if (newScale > 50.0) newScale = 50.0;
 
                     var mouseX = wheel.x - mapContainer.x;
                     var mouseY = wheel.y - mapContainer.y;
 
+                    var nextX = wheel.x - mouseX * (newScale / currentScale);
+                    var nextY = wheel.y - mouseY * (newScale / currentScale);
+
+                    // 🔴 缩放后同步限制位置，防止露出黑边
+                    if (nextX > 0) nextX = 0;
+                    if (nextY > 0) nextY = 0;
+                    var minX = root.width - mapContainer.width * newScale;
+                    var minY = root.height - mapContainer.height * newScale;
+                    if (nextX < minX) nextX = minX;
+                    if (nextY < minY) nextY = minY;
+
                     mapContainer.scale = newScale;
-                    mapContainer.x = wheel.x - mouseX * (newScale / currentScale);
-                    mapContainer.y = wheel.y - mouseY * (newScale / currentScale);
+                    mapContainer.x = nextX;
+                    mapContainer.y = nextY;
                 }
             }
             onDoubleClicked: root.fitMapToScreen()
@@ -165,12 +184,13 @@ Rectangle {
     function fitMapToScreen() {
         if (mapContainer.width <= 0) return;
         var s = Math.max(root.width / mapContainer.width, root.height / mapContainer.height);
-        if (mapContainer.scale < s) mapContainer.scale = s;
-        mapContainer.x = (root.width - mapContainer.width * mapContainer.scale) / 2;
-        mapContainer.y = (root.height - mapContainer.height * mapContainer.scale) / 2;
+        mapContainer.scale = s;
+        mapContainer.x = (root.width - mapContainer.width * s) / 2;
+        mapContainer.y = (root.height - mapContainer.height * s) / 2;
     }
 
     onWidthChanged: if(!root.isOnlineMode) fitMapToScreen()
+    onHeightChanged: if(!root.isOnlineMode) fitMapToScreen()
 
     // --- 切换按钮 ---
     Rectangle {
@@ -188,9 +208,7 @@ Rectangle {
         }
     }
 
-    // ==========================================
-    // 🔴 HUD 数据悬浮窗 (已修复 Qt 5.14 兼容性)
-    // ==========================================
+    // --- HUD 数据悬浮窗 ---
     Column {
         id: flightInfoHUD
         z: 999
