@@ -8,13 +8,14 @@
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QQmlContext>
+#include <QQuickItem> // 必须包含，用于操作 QML 对象
 #include <QDebug>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), manualWindow(nullptr), m_isManualActive(false)
 {
     setWindowTitle("Kunming UAV GCS");
-    resize(1280, 800); // 恢复默认大小
+    resize(1280, 800);
     setStyleSheet("background-color: #2d2d2d;");
 
     qApp->installEventFilter(this);
@@ -28,6 +29,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     mapWidget = new QQuickWidget(this);
     mapWidget->rootContext()->setContextProperty("droneBridge", myBridge);
+    // 请确保路径正确
     mapWidget->setSource(QUrl::fromLocalFile("D:/DMZbysj/dmzbysj/KunmingUAV_GCS/map.qml"));
     mapWidget->setResizeMode(QQuickWidget::SizeRootObjectToView);
     mapWidget->setStyleSheet("background: transparent;");
@@ -35,7 +37,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     // --- 顶部状态栏 ---
     topBar = new QFrame(this);
-    topBar->setFixedHeight(50); // 固定高度
+    topBar->setFixedHeight(50);
     topBar->setStyleSheet("background-color: rgba(0, 0, 0, 180); border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;");
     QHBoxLayout *topBarLayout = new QHBoxLayout(topBar);
 
@@ -61,7 +63,7 @@ MainWindow::MainWindow(QWidget *parent)
     topBarLayout->addWidget(batteryLabel);
 
     connectBtn = new QPushButton("CONNECT", this);
-    connectBtn->setFixedSize(100, 30); // 固定大小
+    connectBtn->setFixedSize(100, 30);
     connectBtn->setStyleSheet("background-color: #8B0000; color: white; border-radius: 4px; font-weight: bold;");
     topBarLayout->addWidget(connectBtn);
 
@@ -72,7 +74,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     // --- 左侧按钮栏 ---
     sideBar = new QFrame(this);
-    sideBar->setFixedWidth(120); // 固定宽度
+    sideBar->setFixedWidth(120);
     sideBar->setStyleSheet("background-color: rgba(0, 0, 0, 150); border-radius: 8px;");
     QVBoxLayout *sideBtnLayout = new QVBoxLayout(sideBar);
 
@@ -119,6 +121,15 @@ MainWindow::MainWindow(QWidget *parent)
     });
 
     connect(manualControlBtn, &QPushButton::clicked, this, &MainWindow::onManualBtnClicked);
+
+    // --- 修改：连接航线规划按钮 ---
+    connect(routePlanBtn, &QPushButton::clicked, this, [=](){
+        QObject *rootObject = mapWidget->rootObject();
+        if (rootObject) {
+            // 调用 QML 中的 toggleRoutePlanner 函数
+            QMetaObject::invokeMethod(rootObject, "toggleRoutePlanner");
+        }
+    });
 }
 
 void MainWindow::onManualBtnClicked() {
