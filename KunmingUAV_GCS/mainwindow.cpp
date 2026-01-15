@@ -3,13 +3,18 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QEvent>
+#include <QKeyEvent>
 #include <QPixmap>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QQmlContext>
+#include <QDebug>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), manualWindow(nullptr), m_isManualActive(false)
 {
     setWindowTitle("Kunming UAV GCS");
-    resize(1280, 800);
+    resize(1280, 800); // 恢复默认大小
     setStyleSheet("background-color: #2d2d2d;");
 
     qApp->installEventFilter(this);
@@ -28,9 +33,9 @@ MainWindow::MainWindow(QWidget *parent)
     mapWidget->setStyleSheet("background: transparent;");
     overlapLayout->addWidget(mapWidget, 0, 0);
 
-    // --- 顶部状态栏 (完整恢复) ---
+    // --- 顶部状态栏 ---
     topBar = new QFrame(this);
-    topBar->setFixedHeight(50);
+    topBar->setFixedHeight(50); // 固定高度
     topBar->setStyleSheet("background-color: rgba(0, 0, 0, 180); border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;");
     QHBoxLayout *topBarLayout = new QHBoxLayout(topBar);
 
@@ -42,19 +47,21 @@ MainWindow::MainWindow(QWidget *parent)
     satIcon = new QLabel(this);
     satIcon->setPixmap(QPixmap(":/resources/resources/signal.png").scaled(18, 18, Qt::KeepAspectRatio));
     topBarLayout->addWidget(satIcon);
-    satelliteLabel = new QLabel("12", this);
+
+    satelliteLabel = new QLabel("0", this);
     satelliteLabel->setStyleSheet("color: #00FF00; font-weight: bold; margin-right: 15px;");
     topBarLayout->addWidget(satelliteLabel);
 
     batIcon = new QLabel(this);
     batIcon->setPixmap(QPixmap(":/resources/resources/battery.png").scaled(18, 18, Qt::KeepAspectRatio));
     topBarLayout->addWidget(batIcon);
-    batteryLabel = new QLabel("85%", this);
+
+    batteryLabel = new QLabel("0%", this);
     batteryLabel->setStyleSheet("color: #00FF00; font-weight: bold; margin-right: 15px;");
     topBarLayout->addWidget(batteryLabel);
 
     connectBtn = new QPushButton("CONNECT", this);
-    connectBtn->setFixedSize(100, 30);
+    connectBtn->setFixedSize(100, 30); // 固定大小
     connectBtn->setStyleSheet("background-color: #8B0000; color: white; border-radius: 4px; font-weight: bold;");
     topBarLayout->addWidget(connectBtn);
 
@@ -63,11 +70,12 @@ MainWindow::MainWindow(QWidget *parent)
     topBarLayout->addWidget(statusInfo);
     overlapLayout->addWidget(topBar, 0, 0, Qt::AlignTop);
 
-    // --- 左侧按钮栏 (完整恢复) ---
+    // --- 左侧按钮栏 ---
     sideBar = new QFrame(this);
-    sideBar->setFixedWidth(120);
+    sideBar->setFixedWidth(120); // 固定宽度
     sideBar->setStyleSheet("background-color: rgba(0, 0, 0, 150); border-radius: 8px;");
     QVBoxLayout *sideBtnLayout = new QVBoxLayout(sideBar);
+
     auto createBtn = [this](const QString &t) {
         QPushButton *b = new QPushButton(t, this);
         b->setFixedHeight(50);
@@ -75,9 +83,11 @@ MainWindow::MainWindow(QWidget *parent)
         b->setStyleSheet("color: white; background: rgba(255,255,255,30); border-radius: 5px; font-weight: bold;");
         return b;
     };
+
     routePlanBtn = createBtn("航线规划");
     manualControlBtn = createBtn("手动飞行");
     systemSettingsBtn = createBtn("系统设置");
+
     sideBtnLayout->addWidget(routePlanBtn);
     sideBtnLayout->addWidget(manualControlBtn);
     sideBtnLayout->addWidget(systemSettingsBtn);
@@ -89,12 +99,23 @@ MainWindow::MainWindow(QWidget *parent)
     m_controlTimer->start(30);
 
     connect(connectBtn, &QPushButton::clicked, myBridge, &DroneBridge::toggleConnection);
+
     connect(myBridge, &DroneBridge::connectionChanged, this, [=](){
         bool isC = myBridge->isConnected();
         connectBtn->setText(isC ? "DISCONNECT" : "CONNECT");
-        connectBtn->setStyleSheet(isC ? "background: #006400; color: white;" : "background: #8B0000; color: white;");
+        connectBtn->setStyleSheet(isC ? "background: #006400; color: white; border-radius: 4px; font-weight: bold;"
+                                      : "background: #8B0000; color: white; border-radius: 4px; font-weight: bold;");
         statusInfo->setText(isC ? "CONNECTED (SIM)" : "DISCONNECTED");
-        statusInfo->setStyleSheet(isC ? "color: #00FF00;" : "color: #888;");
+        statusInfo->setStyleSheet(isC ? "color: #00FF00; font-weight: bold; margin-left: 10px;"
+                                      : "color: #888; font-weight: bold; margin-left: 10px;");
+    });
+
+    connect(myBridge, &DroneBridge::satelliteCountChanged, this, [=](){
+        satelliteLabel->setText(QString::number(myBridge->satelliteCount()));
+    });
+
+    connect(myBridge, &DroneBridge::batteryLevelChanged, this, [=](){
+        batteryLabel->setText(QString::number(myBridge->batteryLevel()) + "%");
     });
 
     connect(manualControlBtn, &QPushButton::clicked, this, &MainWindow::onManualBtnClicked);
@@ -106,22 +127,29 @@ void MainWindow::onManualBtnClicked() {
         manualWindow->setWindowTitle("手动遥控终端");
         manualWindow->setFixedSize(560, 380);
         manualWindow->setStyleSheet("background-color: #F5F5F5;");
+
         QHBoxLayout *hBox = new QHBoxLayout(manualWindow);
         QString s = "QPushButton { background: #FFFFFF; border: 2px solid #CCC; border-radius: 35px; min-width: 70px; min-height: 70px; font-weight: bold; }";
+
         QGroupBox *lG = new QGroupBox("左手控制 (WSAD)", manualWindow);
         QGridLayout *lGrid = new QGridLayout(lG);
+
         auto addBtn = [&](QString t, int r, int c, QGridLayout* g) {
             QPushButton *b = new QPushButton(t, manualWindow);
             b->setFocusPolicy(Qt::NoFocus);
             b->setStyleSheet(s);
             g->addWidget(b, r, c);
         };
+
         addBtn("W\n上升", 0, 1, lGrid); addBtn("A\n左转", 1, 0, lGrid);
         addBtn("D\n右转", 1, 2, lGrid); addBtn("S\n下降", 2, 1, lGrid);
+
         QGroupBox *rG = new QGroupBox("右手控制 (方向键)", manualWindow);
         QGridLayout *rGrid = new QGridLayout(rG);
+
         addBtn("↑\n前进", 0, 1, rGrid); addBtn("←\n左移", 1, 0, rGrid);
         addBtn("→\n右移", 1, 2, rGrid); addBtn("↓\n后退", 2, 1, rGrid);
+
         hBox->addWidget(lG); hBox->addWidget(rG);
     }
     manualWindow->show();
@@ -131,8 +159,12 @@ void MainWindow::onManualBtnClicked() {
 bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
     if (m_isManualActive && (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease)) {
         QKeyEvent *ke = static_cast<QKeyEvent *>(event);
-        if (event->type() == QEvent::KeyPress && !ke->isAutoRepeat()) m_pressedKeys.insert(ke->key());
-        else if (event->type() == QEvent::KeyRelease && !ke->isAutoRepeat()) m_pressedKeys.remove(ke->key());
+        if (event->type() == QEvent::KeyPress && !ke->isAutoRepeat()) {
+            m_pressedKeys.insert(ke->key());
+        }
+        else if (event->type() == QEvent::KeyRelease && !ke->isAutoRepeat()) {
+            m_pressedKeys.remove(ke->key());
+        }
         return false;
     }
     return QMainWindow::eventFilter(obj, event);
@@ -140,21 +172,32 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
 
 void MainWindow::processControlLoop() {
     if (!myBridge->isConnected() || !m_isManualActive) return;
-    if (manualWindow && !manualWindow->isVisible()) { m_isManualActive = false; return; }
+    if (manualWindow && !manualWindow->isVisible()) {
+        m_isManualActive = false;
+        m_pressedKeys.clear();
+        return;
+    }
     if (m_pressedKeys.isEmpty()) return;
 
-    const double stepAlt = 0.5;   const double stepYaw = 4.0;   const double stepMove = 0.6;
+    const double stepAlt = 0.5;
+    const double stepYaw = 4.0;
+    const double stepMove = 0.6;
+
     if (m_pressedKeys.contains(Qt::Key_W)) myBridge->manualAltitude(stepAlt);
     if (m_pressedKeys.contains(Qt::Key_S)) myBridge->manualAltitude(-stepAlt);
     if (m_pressedKeys.contains(Qt::Key_A)) myBridge->manualYaw(-stepYaw);
     if (m_pressedKeys.contains(Qt::Key_D)) myBridge->manualYaw(stepYaw);
+
     if (m_pressedKeys.contains(Qt::Key_Up))    myBridge->manualSpeed(stepMove);
     if (m_pressedKeys.contains(Qt::Key_Down))  myBridge->manualSpeed(-stepMove);
     if (m_pressedKeys.contains(Qt::Key_Left))  myBridge->manualSlide(-stepMove);
     if (m_pressedKeys.contains(Qt::Key_Right)) myBridge->manualSlide(stepMove);
 }
 
-MainWindow::~MainWindow() { if(manualWindow) manualWindow->deleteLater(); }
+MainWindow::~MainWindow() {
+    if(manualWindow) manualWindow->deleteLater();
+}
+
 void MainWindow::resizeEvent(QResizeEvent *e) { QMainWindow::resizeEvent(e); }
 void MainWindow::keyPressEvent(QKeyEvent *e) { QMainWindow::keyPressEvent(e); }
 void MainWindow::keyReleaseEvent(QKeyEvent *e) { QMainWindow::keyReleaseEvent(e); }

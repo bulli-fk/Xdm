@@ -2,19 +2,12 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include <QWidget>
-#include <QVBoxLayout>
-#include <QHBoxLayout>
+#include <QQuickWidget>
 #include <QLabel>
 #include <QPushButton>
-#include <QFrame>
-#include <QResizeEvent>
-#include <QQuickWidget>
-#include <QQmlContext>
-#include <QKeyEvent>
-#include <QSet>
 #include <QTimer>
-
+#include <QSet>
+#include <QFrame>
 #include "dronebridge.h"
 
 class MainWindow : public QMainWindow
@@ -26,42 +19,42 @@ public:
     ~MainWindow();
 
 protected:
-    void resizeEvent(QResizeEvent *event) override;
+    // 事件过滤器和按键事件重写
     bool eventFilter(QObject *obj, QEvent *event) override;
-    void keyPressEvent(QKeyEvent *event) override;
-    void keyReleaseEvent(QKeyEvent *event) override;
+    void resizeEvent(QResizeEvent *e) override;
+    void keyPressEvent(QKeyEvent *e) override;
+    void keyReleaseEvent(QKeyEvent *e) override;
 
 private slots:
-    void processControlLoop();
     void onManualBtnClicked();
+    void processControlLoop();
 
 private:
+    QWidget *centralWidget;
     QQuickWidget *mapWidget;
     DroneBridge *myBridge;
 
-    // --- 顶部栏组件 ---
+    // --- 顶部状态栏控件 ---
     QFrame *topBar;
     QLabel *titleLabel;
     QLabel *satIcon;
     QLabel *satelliteLabel;
     QLabel *batIcon;
     QLabel *batteryLabel;
-    QLabel *statusInfo;
     QPushButton *connectBtn;
+    QLabel *statusInfo;
 
-    // --- 左侧工具栏组件 ---
+    // --- 左侧按钮栏 ---
     QFrame *sideBar;
     QPushButton *routePlanBtn;
     QPushButton *manualControlBtn;
     QPushButton *systemSettingsBtn;
 
-    // --- 变量控制 ---
+    // --- 手动控制相关 ---
     QWidget *manualWindow;
+    bool m_isManualActive;
     QSet<int> m_pressedKeys;
     QTimer *m_controlTimer;
-    bool m_isManualActive;
-
-    QWidget *centralWidget;
 };
 
-#endif
+#endif // MAINWINDOW_H

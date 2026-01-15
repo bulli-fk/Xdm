@@ -51,6 +51,7 @@ Rectangle {
                             ctx.beginPath(); ctx.moveTo(30, 5); ctx.lineTo(55, 50); ctx.lineTo(30, 40); ctx.lineTo(5, 50); ctx.closePath();
                             ctx.fill(); ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
                         }
+                        Connections { target: droneBridge; onDataChanged: parent.requestPaint() }
                     }
                 }
             }
@@ -73,6 +74,7 @@ Rectangle {
 
             Image {
                 id: mapImage
+                // 请确保路径正确，如果不显示请检查路径
                 source: "file:///D:/DMZbysj/dmzbysj/build-KunmingUAV_GCS-Desktop_Qt_5_14_2_MinGW_64_bit-Debug/debug/offline_map.png"
                 fillMode: Image.PreserveAspectFit
                 onStatusChanged: if (status === Image.Ready) root.fitMapToScreen()
@@ -83,14 +85,17 @@ Rectangle {
                 x: (droneBridge.longitude - centerLon) * pixelsPerDegree + (mapContainer.width / 2) - 30
                 y: (centerLat - droneBridge.latitude) * pixelsPerDegree + (mapContainer.height / 2) - 30
                 Item {
-                    anchors.centerIn: parent; width: 60; height: 60; rotation: root.getDroneRotation()
+                    anchors.centerIn: parent; width: 60; height: 60
+                    rotation: root.getDroneRotation()
                     Canvas {
                         anchors.fill: parent
                         onPaint: {
                             var ctx = getContext("2d"); ctx.reset();
-                            ctx.fillStyle = "#FF3333"; ctx.beginPath(); ctx.moveTo(30, 5); ctx.lineTo(55, 50); ctx.lineTo(30, 40); ctx.lineTo(5, 50); ctx.closePath();
+                            ctx.fillStyle = "#FF3333"; ctx.beginPath(); ctx.moveTo(30, 5); ctx.lineTo(55, 50); ctx.lineTo(30, 40);
+                            ctx.lineTo(5, 50); ctx.closePath();
                             ctx.fill(); ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
                         }
+                        Connections { target: droneBridge; onDataChanged: parent.requestPaint() }
                     }
                 }
             }
@@ -108,17 +113,14 @@ Rectangle {
                     var oldScale = mapContainer.scale;
                     var minS = Math.max(root.width / mapContainer.width, root.height / mapContainer.height);
                     var newScale = Math.min(Math.max(oldScale * zoomFactor, minS), 50.0);
-
                     var mouseX = wheel.x - mapContainer.x;
                     var mouseY = wheel.y - mapContainer.y;
                     var nextX = wheel.x - mouseX * (newScale / oldScale);
                     var nextY = wheel.y - mouseY * (newScale / oldScale);
-
                     if (nextX > 0) nextX = 0; if (nextY > 0) nextY = 0;
                     var minX = root.width - mapContainer.width * newScale;
                     var minY = root.height - mapContainer.height * newScale;
                     if (nextX < minX) nextX = minX; if (nextY < minY) nextY = minY;
-
                     mapContainer.scale = newScale; mapContainer.x = nextX; mapContainer.y = nextY;
                 }
             }
@@ -137,16 +139,107 @@ Rectangle {
     onWidthChanged: if(!root.isOnlineMode) fitMapToScreen()
     onHeightChanged: if(!root.isOnlineMode) fitMapToScreen()
 
-    Column {
-        z: 999; anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 20; spacing: 5
-        Text { text: "飞行高度: " + droneBridge.altitude + "m"; color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black" }
-        Text { text: "Home点: " + droneBridge.distance; color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black" }
-        Text { text: "水平速度: " + droneBridge.horizontalSpeed + "m/s"; color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black" }
-        Text { text: "垂直速度: " + droneBridge.verticalSpeed + "m/s"; color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black" }
+    // --- 1. 水平航向仪 (HSI) [修改位置：左下角] ---
+    Rectangle {
+        id: headingIndicator
+        z: 1000
+        width: 140; height: 140
+
+        // 靠左下角
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: 20
+
+        color: "#CC111111"
+        radius: width / 2
+        border.color: "white"
+        border.width: 1
+
+        // 静态刻度盘
+        Canvas {
+            id: compassDial
+            anchors.fill: parent
+            anchors.margins: 5
+            rotation: 0
+
+            onPaint: {
+                var ctx = getContext("2d"); ctx.reset();
+                var cx = width / 2; var cy = height / 2;
+                var r = width / 2 - 5;
+                ctx.strokeStyle = "white"; ctx.fillStyle = "white";
+                ctx.font = "10px Arial"; ctx.textAlign = "center";
+
+                for (var i = 0; i < 360; i += 10) {
+                    var angle = (i - 90) * Math.PI / 180;
+                    ctx.beginPath();
+                    var lineLen = (i % 30 === 0) ? 12 : 6;
+                    ctx.moveTo(cx + Math.cos(angle) * (r - lineLen), cy + Math.sin(angle) * (r - lineLen));
+                    ctx.lineTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+                    ctx.stroke();
+
+                    if (i % 90 === 0) {
+                        var label = i === 0 ? "N" : i === 90 ? "E" : i === 180 ? "S" : "W";
+                        ctx.fillText(label, cx + Math.cos(angle) * (r - 22), cy + Math.sin(angle) * (r - 22) + 4);
+                    }
+                }
+            }
+        }
+
+        // 动态飞机图标
+        Item {
+            anchors.centerIn: parent
+            width: 40; height: 40
+            rotation: root.getDroneRotation()
+
+            Canvas {
+                anchors.fill: parent
+                onPaint: {
+                    var ctx = getContext("2d"); ctx.reset();
+                    ctx.fillStyle = "#00FF00";
+                    ctx.beginPath();
+                    ctx.moveTo(20, 5); ctx.lineTo(35, 35); ctx.lineTo(20, 28); ctx.lineTo(5, 35);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.strokeStyle = "white"; ctx.lineWidth = 1; ctx.stroke();
+                }
+                Connections {
+                    target: droneBridge
+                    onDataChanged: parent.requestPaint()
+                }
+            }
+        }
+
+        // 顶部对齐红线
+        Rectangle {
+            width: 2; height: 10; color: "red"
+            anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter
+        }
     }
 
+    // --- 2. 数据文字栏 [修改位置：紧贴航向仪右侧] ---
+    Column {
+        z: 999
+
+        // 锚定在航向仪的右边
+        anchors.left: headingIndicator.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 20
+
+        spacing: 5
+
+        Text { text: "飞行高度: " + droneBridge.altitude + "m"; color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black" }
+        Text { text: "Home点: " + droneBridge.distance; color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black" }
+        Text { text: "水平速度: " + droneBridge.horizontalSpeed.toFixed(1) + "m/s"; color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black" }
+        Text { text: "垂直速度: " + droneBridge.verticalSpeed.toFixed(1) + "m/s"; color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black" }
+    }
+
+    // --- 模式切换按钮 (右上角) ---
     Rectangle {
-        z: 999; width: 140; height: 35; anchors.right: parent.right; anchors.top: parent.top; anchors.topMargin: 70; anchors.rightMargin: 20; radius: 6; color: "white"; border.color: "#ccc"
+        z: 999; width: 140; height: 35;
+        anchors.right: parent.right; anchors.top: parent.top;
+        anchors.topMargin: 70; anchors.rightMargin: 20;
+        radius: 6; color: "white"; border.color: "#ccc"
+
         Text { anchors.centerIn: parent; text: root.isOnlineMode ? "在线模式" : "离线模式"; font.bold: true }
         MouseArea { anchors.fill: parent; onClicked: { root.isOnlineMode = !root.isOnlineMode; if (!root.isOnlineMode) root.fitMapToScreen() } }
     }
