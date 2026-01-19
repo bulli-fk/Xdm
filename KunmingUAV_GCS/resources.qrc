@@ -4,6 +4,7 @@
         <file>resources/drone_icon.png</file>
         <file>resources/settings.png</file>
         <file>resources/signal.png</file>
+        <file>resources/rc_icon.png</file>
     </qresource>
     <qresource prefix="/">
         <file>map.qml</file>

@@ -137,6 +137,7 @@ release/qrc_resources.cpp: ../KunmingUAV_GCS/resources.qrc \
 		../KunmingUAV_GCS/map.qml \
 		../KunmingUAV_GCS/resources/battery.png \
 		../KunmingUAV_GCS/resources/drone_icon.png \
+		../KunmingUAV_GCS/resources/rc_icon.png \
 		../KunmingUAV_GCS/resources/signal.png \
 		../KunmingUAV_GCS/resources/settings.png
 	E:\Qt\5.14.2\mingw73_64\bin\rcc.exe -name resources ..\KunmingUAV_GCS\resources.qrc -o release\qrc_resources.cpp
@@ -474,21 +475,6 @@ release/moc_mainwindow.cpp: ../KunmingUAV_GCS/mainwindow.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtGui/qtouchdevice.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qtabwidget.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtGui/qicon.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QWidget \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QVBoxLayout \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qboxlayout.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlayout.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlayoutitem.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qgridlayout.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QHBoxLayout \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QLabel \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlabel.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qframe.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QPushButton \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qpushbutton.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qabstractbutton.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QFrame \
-		E:/Qt/5.14.2/mingw73_64/include/QtGui/QResizeEvent \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuickWidgets/QQuickWidget \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuickWidgets/qquickwidget.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuick/qquickwindow.h \
@@ -533,13 +519,18 @@ release/moc_mainwindow.cpp: ../KunmingUAV_GCS/mainwindow.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qmetaobject.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtQml/qqmldebug.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuickWidgets/qtquickwidgetsglobal.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtQml/QQmlContext \
-		E:/Qt/5.14.2/mingw73_64/include/QtQml/qqmlcontext.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtQml/qjsvalue.h \
-		../KunmingUAV_GCS/dronebridge.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QLabel \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlabel.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qframe.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QPushButton \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qpushbutton.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qabstractbutton.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/QTimer \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qtimer.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qbasictimer.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/QSet \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QFrame \
+		../KunmingUAV_GCS/dronebridge.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/QtMath \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qmath.h \
 		release/moc_predefs.h \
@@ -1086,7 +1077,11 @@ release/dronebridge.o: ../KunmingUAV_GCS/dronebridge.cpp ../KunmingUAV_GCS/drone
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qtimer.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qbasictimer.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/QtMath \
-		E:/Qt/5.14.2/mingw73_64/include/QtCore/qmath.h
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/qmath.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/QTime \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/qdatetime.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/qshareddata.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/qhash.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o release\dronebridge.o ..\KunmingUAV_GCS\dronebridge.cpp
 
 release/main.o: ../KunmingUAV_GCS/main.cpp ../KunmingUAV_GCS/mainwindow.h \
@@ -1197,21 +1192,6 @@ release/main.o: ../KunmingUAV_GCS/main.cpp ../KunmingUAV_GCS/mainwindow.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtGui/qtouchdevice.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qtabwidget.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtGui/qicon.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QWidget \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QVBoxLayout \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qboxlayout.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlayout.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlayoutitem.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qgridlayout.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QHBoxLayout \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QLabel \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlabel.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qframe.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QPushButton \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qpushbutton.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qabstractbutton.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QFrame \
-		E:/Qt/5.14.2/mingw73_64/include/QtGui/QResizeEvent \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuickWidgets/QQuickWidget \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuickWidgets/qquickwidget.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuick/qquickwindow.h \
@@ -1256,13 +1236,18 @@ release/main.o: ../KunmingUAV_GCS/main.cpp ../KunmingUAV_GCS/mainwindow.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qmetaobject.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtQml/qqmldebug.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuickWidgets/qtquickwidgetsglobal.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtQml/QQmlContext \
-		E:/Qt/5.14.2/mingw73_64/include/QtQml/qqmlcontext.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtQml/qjsvalue.h \
-		../KunmingUAV_GCS/dronebridge.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QLabel \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlabel.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qframe.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QPushButton \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qpushbutton.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qabstractbutton.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/QTimer \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qtimer.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qbasictimer.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/QSet \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QFrame \
+		../KunmingUAV_GCS/dronebridge.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/QtMath \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qmath.h \
 		../KunmingUAV_GCS/logindialog.h \
@@ -1292,6 +1277,12 @@ release/main.o: ../KunmingUAV_GCS/main.cpp ../KunmingUAV_GCS/mainwindow.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qstyle.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qtabbar.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qrubberband.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QVBoxLayout \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qboxlayout.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlayout.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlayoutitem.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qgridlayout.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QHBoxLayout \
 		E:/Qt/5.14.2/mingw73_64/include/QtSql/QSqlTableModel \
 		E:/Qt/5.14.2/mingw73_64/include/QtSql/qsqltablemodel.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtSql/qtsqlglobal.h \
@@ -1419,21 +1410,6 @@ release/mainwindow.o: ../KunmingUAV_GCS/mainwindow.cpp ../KunmingUAV_GCS/mainwin
 		E:/Qt/5.14.2/mingw73_64/include/QtGui/qtouchdevice.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qtabwidget.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtGui/qicon.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QWidget \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QVBoxLayout \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qboxlayout.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlayout.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlayoutitem.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qgridlayout.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QHBoxLayout \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QLabel \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlabel.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qframe.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QPushButton \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qpushbutton.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qabstractbutton.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QFrame \
-		E:/Qt/5.14.2/mingw73_64/include/QtGui/QResizeEvent \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuickWidgets/QQuickWidget \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuickWidgets/qquickwidget.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuick/qquickwindow.h \
@@ -1478,16 +1454,48 @@ release/mainwindow.o: ../KunmingUAV_GCS/mainwindow.cpp ../KunmingUAV_GCS/mainwin
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qmetaobject.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtQml/qqmldebug.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtQuickWidgets/qtquickwidgetsglobal.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtQml/QQmlContext \
-		E:/Qt/5.14.2/mingw73_64/include/QtQml/qqmlcontext.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtQml/qjsvalue.h \
-		../KunmingUAV_GCS/dronebridge.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QLabel \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlabel.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qframe.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QPushButton \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qpushbutton.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qabstractbutton.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/QTimer \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qtimer.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qbasictimer.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/QSet \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QFrame \
+		../KunmingUAV_GCS/dronebridge.h \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/QtMath \
 		E:/Qt/5.14.2/mingw73_64/include/QtCore/qmath.h \
-		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QGridLayout
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QApplication \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qapplication.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/qcoreapplication.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/qeventloop.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qdesktopwidget.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtGui/qguiapplication.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtGui/qinputmethod.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QGridLayout \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qgridlayout.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlayout.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qlayoutitem.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qboxlayout.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QGroupBox \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/qgroupbox.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtGui/QKeyEvent \
+		E:/Qt/5.14.2/mingw73_64/include/QtGui/QPixmap \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QHBoxLayout \
+		E:/Qt/5.14.2/mingw73_64/include/QtWidgets/QVBoxLayout \
+		E:/Qt/5.14.2/mingw73_64/include/QtQml/QQmlContext \
+		E:/Qt/5.14.2/mingw73_64/include/QtQml/qqmlcontext.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtQml/qjsvalue.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtQuick/QQuickItem \
+		E:/Qt/5.14.2/mingw73_64/include/QtQuick/qquickitem.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtQml/qqmlcomponent.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtQml/qqmlerror.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/QList \
+		E:/Qt/5.14.2/mingw73_64/include/QtGui/qaccessible.h \
+		E:/Qt/5.14.2/mingw73_64/include/QtCore/QDebug
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o release\mainwindow.o ..\KunmingUAV_GCS\mainwindow.cpp
 
 release/databasemanager.o: ../KunmingUAV_GCS/databasemanager.cpp ../KunmingUAV_GCS/databasemanager.h \

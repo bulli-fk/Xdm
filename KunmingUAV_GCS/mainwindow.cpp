@@ -8,7 +8,7 @@
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QQmlContext>
-#include <QQuickItem> // 必须包含，用于操作 QML 对象
+#include <QQuickItem>
 #include <QDebug>
 
 MainWindow::MainWindow(QWidget *parent)
@@ -29,7 +29,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     mapWidget = new QQuickWidget(this);
     mapWidget->rootContext()->setContextProperty("droneBridge", myBridge);
-    // 请确保路径正确
+    // 请确保这里的路径指向您原本正确的 map.qml
     mapWidget->setSource(QUrl::fromLocalFile("D:/DMZbysj/dmzbysj/KunmingUAV_GCS/map.qml"));
     mapWidget->setResizeMode(QQuickWidget::SizeRootObjectToView);
     mapWidget->setStyleSheet("background: transparent;");
@@ -46,6 +46,7 @@ MainWindow::MainWindow(QWidget *parent)
     topBarLayout->addWidget(titleLabel);
     topBarLayout->addStretch(1);
 
+    // 1. 卫星图标 (原样)
     satIcon = new QLabel(this);
     satIcon->setPixmap(QPixmap(":/resources/resources/signal.png").scaled(18, 18, Qt::KeepAspectRatio));
     topBarLayout->addWidget(satIcon);
@@ -54,6 +55,17 @@ MainWindow::MainWindow(QWidget *parent)
     satelliteLabel->setStyleSheet("color: #00FF00; font-weight: bold; margin-right: 15px;");
     topBarLayout->addWidget(satelliteLabel);
 
+    // 2. 【新增插入】遥控信号模拟 (放在卫星和电池中间)
+    QLabel *rcIcon = new QLabel(this);
+    // 请确保 rc_icon.png 已添加到资源文件
+    rcIcon->setPixmap(QPixmap(":/resources/resources/rc_icon.png").scaled(18, 18, Qt::KeepAspectRatio));
+    topBarLayout->addWidget(rcIcon);
+
+    QLabel *rcLabel = new QLabel("0dBm", this);
+    rcLabel->setStyleSheet("color: #00FF00; font-weight: bold; margin-right: 15px;");
+    topBarLayout->addWidget(rcLabel);
+
+    // 3. 电池图标 (原样)
     batIcon = new QLabel(this);
     batIcon->setPixmap(QPixmap(":/resources/resources/battery.png").scaled(18, 18, Qt::KeepAspectRatio));
     topBarLayout->addWidget(batIcon);
@@ -62,6 +74,7 @@ MainWindow::MainWindow(QWidget *parent)
     batteryLabel->setStyleSheet("color: #00FF00; font-weight: bold; margin-right: 15px;");
     topBarLayout->addWidget(batteryLabel);
 
+    // 连接按钮
     connectBtn = new QPushButton("CONNECT", this);
     connectBtn->setFixedSize(100, 30);
     connectBtn->setStyleSheet("background-color: #8B0000; color: white; border-radius: 4px; font-weight: bold;");
@@ -100,6 +113,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_controlTimer, &QTimer::timeout, this, &MainWindow::processControlLoop);
     m_controlTimer->start(30);
 
+    // 按钮功能连接
     connect(connectBtn, &QPushButton::clicked, myBridge, &DroneBridge::toggleConnection);
 
     connect(myBridge, &DroneBridge::connectionChanged, this, [=](){
@@ -120,13 +134,16 @@ MainWindow::MainWindow(QWidget *parent)
         batteryLabel->setText(QString::number(myBridge->batteryLevel()) + "%");
     });
 
+    // 【新增】连接信号变化逻辑：更新文字
+    connect(myBridge, &DroneBridge::rssiChanged, this, [=](){
+        rcLabel->setText(QString::number(myBridge->rssi()) + "dBm");
+    });
+
     connect(manualControlBtn, &QPushButton::clicked, this, &MainWindow::onManualBtnClicked);
 
-    // --- 修改：连接航线规划按钮 ---
     connect(routePlanBtn, &QPushButton::clicked, this, [=](){
         QObject *rootObject = mapWidget->rootObject();
         if (rootObject) {
-            // 调用 QML 中的 toggleRoutePlanner 函数
             QMetaObject::invokeMethod(rootObject, "toggleRoutePlanner");
         }
     });

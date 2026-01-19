@@ -22,8 +22,8 @@ QT_BEGIN_MOC_NAMESPACE
 QT_WARNING_PUSH
 QT_WARNING_DISABLE_DEPRECATED
 struct qt_meta_stringdata_DroneBridge_t {
-    QByteArrayData data[18];
-    char stringdata0[240];
+    QByteArrayData data[20];
+    char stringdata0[257];
 };
 #define QT_MOC_LITERAL(idx, ofs, len) \
     Q_STATIC_BYTE_ARRAY_DATA_HEADER_INITIALIZER_WITH_OFFSET(len, \
@@ -39,26 +39,28 @@ QT_MOC_LITERAL(3, 25, 15), // "positionChanged"
 QT_MOC_LITERAL(4, 41, 17), // "connectionChanged"
 QT_MOC_LITERAL(5, 59, 21), // "satelliteCountChanged"
 QT_MOC_LITERAL(6, 81, 19), // "batteryLevelChanged"
-QT_MOC_LITERAL(7, 101, 14), // "simulateFlight"
-QT_MOC_LITERAL(8, 116, 16), // "toggleConnection"
-QT_MOC_LITERAL(9, 133, 8), // "altitude"
-QT_MOC_LITERAL(10, 142, 15), // "horizontalSpeed"
-QT_MOC_LITERAL(11, 158, 13), // "verticalSpeed"
-QT_MOC_LITERAL(12, 172, 8), // "distance"
-QT_MOC_LITERAL(13, 181, 14), // "satelliteCount"
-QT_MOC_LITERAL(14, 196, 12), // "batteryLevel"
-QT_MOC_LITERAL(15, 209, 8), // "latitude"
-QT_MOC_LITERAL(16, 218, 9), // "longitude"
-QT_MOC_LITERAL(17, 228, 11) // "isConnected"
+QT_MOC_LITERAL(7, 101, 11), // "rssiChanged"
+QT_MOC_LITERAL(8, 113, 14), // "simulateFlight"
+QT_MOC_LITERAL(9, 128, 16), // "toggleConnection"
+QT_MOC_LITERAL(10, 145, 8), // "altitude"
+QT_MOC_LITERAL(11, 154, 15), // "horizontalSpeed"
+QT_MOC_LITERAL(12, 170, 13), // "verticalSpeed"
+QT_MOC_LITERAL(13, 184, 8), // "distance"
+QT_MOC_LITERAL(14, 193, 14), // "satelliteCount"
+QT_MOC_LITERAL(15, 208, 12), // "batteryLevel"
+QT_MOC_LITERAL(16, 221, 4), // "rssi"
+QT_MOC_LITERAL(17, 226, 8), // "latitude"
+QT_MOC_LITERAL(18, 235, 9), // "longitude"
+QT_MOC_LITERAL(19, 245, 11) // "isConnected"
 
     },
     "DroneBridge\0dataChanged\0\0positionChanged\0"
     "connectionChanged\0satelliteCountChanged\0"
-    "batteryLevelChanged\0simulateFlight\0"
-    "toggleConnection\0altitude\0horizontalSpeed\0"
-    "verticalSpeed\0distance\0satelliteCount\0"
-    "batteryLevel\0latitude\0longitude\0"
-    "isConnected"
+    "batteryLevelChanged\0rssiChanged\0"
+    "simulateFlight\0toggleConnection\0"
+    "altitude\0horizontalSpeed\0verticalSpeed\0"
+    "distance\0satelliteCount\0batteryLevel\0"
+    "rssi\0latitude\0longitude\0isConnected"
 };
 #undef QT_MOC_LITERAL
 
@@ -68,27 +70,29 @@ static const uint qt_meta_data_DroneBridge[] = {
        8,       // revision
        0,       // classname
        0,    0, // classinfo
-       7,   14, // methods
-       9,   56, // properties
+       8,   14, // methods
+      10,   62, // properties
        0,    0, // enums/sets
        0,    0, // constructors
        0,       // flags
-       5,       // signalCount
+       6,       // signalCount
 
  // signals: name, argc, parameters, tag, flags
-       1,    0,   49,    2, 0x06 /* Public */,
-       3,    0,   50,    2, 0x06 /* Public */,
-       4,    0,   51,    2, 0x06 /* Public */,
-       5,    0,   52,    2, 0x06 /* Public */,
-       6,    0,   53,    2, 0x06 /* Public */,
+       1,    0,   54,    2, 0x06 /* Public */,
+       3,    0,   55,    2, 0x06 /* Public */,
+       4,    0,   56,    2, 0x06 /* Public */,
+       5,    0,   57,    2, 0x06 /* Public */,
+       6,    0,   58,    2, 0x06 /* Public */,
+       7,    0,   59,    2, 0x06 /* Public */,
 
  // slots: name, argc, parameters, tag, flags
-       7,    0,   54,    2, 0x08 /* Private */,
+       8,    0,   60,    2, 0x08 /* Private */,
 
  // methods: name, argc, parameters, tag, flags
-       8,    0,   55,    2, 0x02 /* Public */,
+       9,    0,   61,    2, 0x02 /* Public */,
 
  // signals: parameters
+    QMetaType::Void,
     QMetaType::Void,
     QMetaType::Void,
     QMetaType::Void,
@@ -102,15 +106,16 @@ static const uint qt_meta_data_DroneBridge[] = {
     QMetaType::Void,
 
  // properties: name, type, flags
-       9, QMetaType::QString, 0x00495001,
-      10, QMetaType::Double, 0x00495001,
+      10, QMetaType::QString, 0x00495001,
       11, QMetaType::Double, 0x00495001,
-      12, QMetaType::QString, 0x00495001,
-      13, QMetaType::Int, 0x00495001,
+      12, QMetaType::Double, 0x00495001,
+      13, QMetaType::QString, 0x00495001,
       14, QMetaType::Int, 0x00495001,
-      15, QMetaType::Double, 0x00495001,
-      16, QMetaType::Double, 0x00495001,
-      17, QMetaType::Bool, 0x00495001,
+      15, QMetaType::Int, 0x00495001,
+      16, QMetaType::Int, 0x00495001,
+      17, QMetaType::Double, 0x00495001,
+      18, QMetaType::Double, 0x00495001,
+      19, QMetaType::Bool, 0x00495001,
 
  // properties: notify_signal_id
        0,
@@ -119,6 +124,7 @@ static const uint qt_meta_data_DroneBridge[] = {
        0,
        3,
        4,
+       5,
        1,
        1,
        2,
@@ -137,8 +143,9 @@ void DroneBridge::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id,
         case 2: _t->connectionChanged(); break;
         case 3: _t->satelliteCountChanged(); break;
         case 4: _t->batteryLevelChanged(); break;
-        case 5: _t->simulateFlight(); break;
-        case 6: _t->toggleConnection(); break;
+        case 5: _t->rssiChanged(); break;
+        case 6: _t->simulateFlight(); break;
+        case 7: _t->toggleConnection(); break;
         default: ;
         }
     } else if (_c == QMetaObject::IndexOfMethod) {
@@ -178,6 +185,13 @@ void DroneBridge::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id,
                 return;
             }
         }
+        {
+            using _t = void (DroneBridge::*)();
+            if (*reinterpret_cast<_t *>(_a[1]) == static_cast<_t>(&DroneBridge::rssiChanged)) {
+                *result = 5;
+                return;
+            }
+        }
     }
 #ifndef QT_NO_PROPERTIES
     else if (_c == QMetaObject::ReadProperty) {
@@ -191,9 +205,10 @@ void DroneBridge::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id,
         case 3: *reinterpret_cast< QString*>(_v) = _t->distance(); break;
         case 4: *reinterpret_cast< int*>(_v) = _t->satelliteCount(); break;
         case 5: *reinterpret_cast< int*>(_v) = _t->batteryLevel(); break;
-        case 6: *reinterpret_cast< double*>(_v) = _t->latitude(); break;
-        case 7: *reinterpret_cast< double*>(_v) = _t->longitude(); break;
-        case 8: *reinterpret_cast< bool*>(_v) = _t->isConnected(); break;
+        case 6: *reinterpret_cast< int*>(_v) = _t->rssi(); break;
+        case 7: *reinterpret_cast< double*>(_v) = _t->latitude(); break;
+        case 8: *reinterpret_cast< double*>(_v) = _t->longitude(); break;
+        case 9: *reinterpret_cast< bool*>(_v) = _t->isConnected(); break;
         default: break;
         }
     } else if (_c == QMetaObject::WriteProperty) {
@@ -232,29 +247,29 @@ int DroneBridge::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 7)
+        if (_id < 8)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 7;
+        _id -= 8;
     } else if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
-        if (_id < 7)
+        if (_id < 8)
             *reinterpret_cast<int*>(_a[0]) = -1;
-        _id -= 7;
+        _id -= 8;
     }
 #ifndef QT_NO_PROPERTIES
     else if (_c == QMetaObject::ReadProperty || _c == QMetaObject::WriteProperty
             || _c == QMetaObject::ResetProperty || _c == QMetaObject::RegisterPropertyMetaType) {
         qt_static_metacall(this, _c, _id, _a);
-        _id -= 9;
+        _id -= 10;
     } else if (_c == QMetaObject::QueryPropertyDesignable) {
-        _id -= 9;
+        _id -= 10;
     } else if (_c == QMetaObject::QueryPropertyScriptable) {
-        _id -= 9;
+        _id -= 10;
     } else if (_c == QMetaObject::QueryPropertyStored) {
-        _id -= 9;
+        _id -= 10;
     } else if (_c == QMetaObject::QueryPropertyEditable) {
-        _id -= 9;
+        _id -= 10;
     } else if (_c == QMetaObject::QueryPropertyUser) {
-        _id -= 9;
+        _id -= 10;
     }
 #endif // QT_NO_PROPERTIES
     return _id;
@@ -288,6 +303,12 @@ void DroneBridge::satelliteCountChanged()
 void DroneBridge::batteryLevelChanged()
 {
     QMetaObject::activate(this, &staticMetaObject, 4, nullptr);
+}
+
+// SIGNAL 5
+void DroneBridge::rssiChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 5, nullptr);
 }
 QT_WARNING_POP
 QT_END_MOC_NAMESPACE
