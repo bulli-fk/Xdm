@@ -16,19 +16,21 @@ Rectangle {
     property bool isRoutePlannerOpen: false
 
     // =========================================================
-    //           0. 新增状态管理
+    //           0. 状态管理与辅助函数
     // =========================================================
     // -1: 无选中, -2: Home点, >=0: 航点索引
     property int selectedIndex: -1
 
-    // 获取指定索引的坐标对象 (用于计算基准点)
+    // 获取指定索引的坐标对象 (包含高度)
     function getCoordinateByIndex(idx) {
         if (idx === -2) return getCurrentHome();
         if (idx >= 0) {
             var m = getCurrentModel();
             if (idx < m.count) {
                 var item = m.get(idx);
-                return QtPositioning.coordinate(item.lat, item.lon);
+                // 构造坐标时带上高度，如果模型里没有alt则默认为0
+                var alt = item.alt === undefined ? 0 : item.alt;
+                return QtPositioning.coordinate(item.lat, item.lon, alt);
             }
         }
         return null;
@@ -39,11 +41,13 @@ Rectangle {
         selectedIndex = index;
         isRoutePlannerOpen = true; // 自动打开面板
         updateRefList(); // 更新基准点列表
-        // 刷新输入框显示
+
         var coord = getCoordinateByIndex(index);
         if (coord) {
             inputLat.text = coord.latitude.toFixed(6);
             inputLon.text = coord.longitude.toFixed(6);
+            // 显示高度，Home点默认高度可能为NaN
+            inputAlt.text = isNaN(coord.altitude) ? "0.0" : coord.altitude.toFixed(1);
         }
     }
 
@@ -52,32 +56,26 @@ Rectangle {
     function updateRefList() {
         refPointModel.clear();
         var home = getCurrentHome();
-        // 如果当前选中的不是Home，且Home存在，则Home可以作为基准点
         if (selectedIndex !== -2 && home) {
             refPointModel.append({ "name": "Home 点", "idx": -2 });
         }
 
         var model = getCurrentModel();
         for (var i = 0; i < model.count; i++) {
-            // 排除自己
             if (i !== selectedIndex) {
                 refPointModel.append({ "name": "航点 " + (i + 1), "idx": i });
             }
         }
-        // 重置下拉框选择
         if (refPointModel.count > 0) refPointCombo.currentIndex = 0;
     }
 
     // =========================================================
     //           数据模型
     // =========================================================
-
-    // 在线数据
     property var onlineHome: null
     property var onlinePath: []
     ListModel { id: onlineRouteModel }
 
-    // 离线数据
     property var offlineHome: null
     property var offlinePath: []
     ListModel { id: offlineRouteModel }
@@ -98,6 +96,7 @@ Rectangle {
 
         for (var i = 0; i < model.count; i++) {
             var item = model.get(i)
+            // 连线时只取经纬度，高度用于逻辑处理，地图连线一般是2D投影
             path.push(QtPositioning.coordinate(item.lat, item.lon))
         }
 
@@ -109,19 +108,44 @@ Rectangle {
         }
     }
 
-    // 添加航点
+    function reindexWaypoints() {
+        var model = getCurrentModel();
+        for (var i = 0; i < model.count; i++) {
+            model.setProperty(i, "indexLabel", String(i + 1));
+        }
+    }
+
+    // 删除当前选中的点
+    function deleteSelectedPoint() {
+        if (selectedIndex >= 0) {
+            var model = getCurrentModel();
+            if (selectedIndex < model.count) {
+                model.remove(selectedIndex);
+                reindexWaypoints();
+                updatePath();
+                selectedIndex = -1;
+                updateRefList();
+            }
+        }
+    }
+
+    // 添加航点 (带默认高度)
     function addWaypoint(coord) {
         var model = getCurrentModel()
         var index = model.count + 1
+        // 默认高度设为 30米
+        var defaultAlt = 30.0;
+
         model.append({
             "lat": coord.latitude,
             "lon": coord.longitude,
+            "alt": defaultAlt,
             "indexLabel": String(index)
         })
         updatePath()
     }
 
-    // 更新坐标
+    // 仅更新经纬度 (用于拖拽)
     function updateWaypointCoordinate(index, lat, lon) {
         var model = getCurrentModel()
         if (index >= 0 && index < model.count) {
@@ -131,10 +155,28 @@ Rectangle {
         }
     }
 
+    // 全量更新点数据 (经纬度 + 高度)
+    function updatePointData(index, lat, lon, alt) {
+        // 更新 Home 点
+        if (index === -2) {
+            var newHome = QtPositioning.coordinate(lat, lon, alt);
+            setHomePoint(newHome);
+        }
+        // 更新普通航点
+        else if (index >= 0) {
+            var model = getCurrentModel();
+            if (index < model.count) {
+                model.setProperty(index, "lat", lat);
+                model.setProperty(index, "lon", lon);
+                model.setProperty(index, "alt", alt);
+                updatePath();
+            }
+        }
+    }
+
     function deleteLastWaypoint() {
         var model = getCurrentModel()
         if (model.count > 0) {
-            // 如果删除的点正好是被选中的点，重置选中状态
             if (selectedIndex === model.count - 1) selectedIndex = -1;
             model.remove(model.count - 1)
             updatePath()
@@ -142,19 +184,12 @@ Rectangle {
     }
 
     function setHomePoint(coord) {
+        // 确保 Home 点也有高度，如果没有则默认为 0
+        if (isNaN(coord.altitude)) coord.altitude = 0;
+
         if (isOnlineMode) root.onlineHome = coord
         else root.offlineHome = coord
         updatePath()
-    }
-
-    function handleHomePointLogic(coord) {
-        var home = getCurrentHome()
-        if (home) {
-            if (isOnlineMode) onlineMap.center = home
-            else centerOfflineMap(home)
-        } else {
-            setHomePoint(coord)
-        }
     }
 
     function centerOfflineMap(coord) {
@@ -175,10 +210,8 @@ Rectangle {
     }
 
     function showContextMenu(x, y, coord) {
-        contextMenu.x = x;
-        contextMenu.y = y
-        contextMenu.targetCoordinate = coord;
-        contextMenu.visible = true
+        contextMenu.x = x; contextMenu.y = y
+        contextMenu.targetCoordinate = coord; contextMenu.visible = true
     }
 
     function toggleRoutePlanner() { isRoutePlannerOpen = !isRoutePlannerOpen }
@@ -243,15 +276,22 @@ Rectangle {
 
                 sourceItem: Rectangle {
                     width: 30; height: 30; radius: 15
-                    // 选中时变为红色，未选中为蓝色
                     color: (root.selectedIndex === index) ? "#FF4500" : "#007BFF"
                     border.color: "white"; border.width: 2
+
+                    // 显示序号
                     Text { anchors.centerIn: parent; text: indexLabel; color: "white"; font.bold: true; font.pixelSize: 14 }
+
+                    // (可选) 可以在航点上方显示高度小字
+                    Text {
+                        anchors.top: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                        text: model.alt + "m"; color: "white"; style: Text.Outline; styleColor: "black"; font.pixelSize: 10
+                        visible: root.selectedIndex === index // 仅选中时显示高度标签，避免太乱
+                    }
 
                     MouseArea {
                         anchors.fill: parent; preventStealing: true
                         drag.target: parent; drag.axis: Drag.XAndYAxis
-                        // 点击事件：选中该点
                         onClicked: root.selectPoint(index)
                         onPositionChanged: {
                             if (drag.active) {
@@ -259,7 +299,6 @@ Rectangle {
                                 var newCoord = onlineMap.toCoordinate(mapPos)
                                 if (newCoord.isValid) {
                                     root.updateWaypointCoordinate(index, newCoord.latitude, newCoord.longitude)
-                                    // 拖拽时如果正好是当前选中点，更新输入框
                                     if (root.selectedIndex === index) {
                                         inputLat.text = newCoord.latitude.toFixed(6)
                                         inputLon.text = newCoord.longitude.toFixed(6)
@@ -272,7 +311,7 @@ Rectangle {
             }
         }
 
-        // --- 2. 在线 Home 点 (40x40) ---
+        // --- 2. 在线 Home 点 ---
         MapQuickItem {
             visible: root.onlineHome !== null
             coordinate: root.onlineHome ? root.onlineHome : QtPositioning.coordinate(0,0)
@@ -282,15 +321,19 @@ Rectangle {
                 Canvas {
                     anchors.fill: parent
                     onPaint: {
-                        var ctx = getContext("2d");
-                        ctx.reset();
-                        // 选中时颜色变化
+                        var ctx = getContext("2d"); ctx.reset();
                         ctx.fillStyle = (root.selectedIndex === -2) ? "#FF4500" : "#FFD700";
                         ctx.beginPath(); ctx.arc(20, 20, 18, 2.5, 6.9, false); ctx.lineTo(20, 40); ctx.fill(); ctx.stroke(); ctx.fillStyle="black"; ctx.font="bold 16px Arial"; ctx.textAlign="center";
                         ctx.fillText("H", 20, 26);
                     }
-                    // 监听选中状态改变以重绘颜色
                     Connections { target: root; onSelectedIndexChanged: parent.requestPaint() }
+                }
+                // Home点的高度标签
+                Text {
+                    anchors.top: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                    text: (root.onlineHome ? root.onlineHome.altitude.toFixed(0) : "0") + "m";
+                    color: "white"; style: Text.Outline; styleColor: "black"; font.pixelSize: 10
+                    visible: root.selectedIndex === -2
                 }
                 MouseArea {
                     anchors.fill: parent; preventStealing: true
@@ -301,6 +344,8 @@ Rectangle {
                             var mapPos = onlineMap.mapFromItem(parent, mouse.x, mouse.y)
                             var newCoord = onlineMap.toCoordinate(mapPos)
                             if (newCoord.isValid) {
+                                // 拖拽保持原有高度
+                                newCoord.altitude = root.onlineHome.altitude;
                                 root.setHomePoint(newCoord)
                                 if (root.selectedIndex === -2) {
                                     inputLat.text = newCoord.latitude.toFixed(6)
@@ -313,7 +358,7 @@ Rectangle {
             }
         }
 
-        // 3. 飞机
+        // 3. 飞机 (保持不变)
         MapQuickItem {
             coordinate: QtPositioning.coordinate(droneBridge.latitude===0?root.centerLat:droneBridge.latitude, droneBridge.longitude===0?root.centerLon:droneBridge.longitude)
             z: 1000; anchorPoint.x: 30; anchorPoint.y: 30
@@ -341,7 +386,6 @@ Rectangle {
         clip: true
         Rectangle { anchors.fill: parent; color: "black" }
 
-        // 1. 底层交互 (地图平移/缩放)
         MouseArea {
             id: offlineController
             anchors.fill: parent
@@ -361,8 +405,6 @@ Rectangle {
                     root.showContextMenu(mouse.x, mouse.y, QtPositioning.coordinate(calcLat, calcLon))
                 } else {
                     contextMenu.visible = false
-                    // 点击空白处取消选中（可选）
-                    // root.selectedIndex = -1;
                 }
             }
             onWheel: {
@@ -385,7 +427,6 @@ Rectangle {
             onDoubleClicked: root.fitMapToScreen()
         }
 
-        // 2. 内容层 (地图 & 元素)
         Item {
             id: mapContainer
             width: mapImage.paintedWidth > 0 ? mapImage.paintedWidth : 1
@@ -417,7 +458,6 @@ Rectangle {
                 }
             }
 
-            // 2.3 离线航点 (反向缩放)
             Repeater {
                 model: offlineRouteModel
                 Item {
@@ -432,6 +472,13 @@ Rectangle {
                         color: (root.selectedIndex === index) ? "#FF4500" : "#007BFF"
                         border.color: "white"; border.width: 2
                         Text { anchors.centerIn: parent; text: indexLabel; color: "white"; font.bold: true }
+
+                        // 离线航点高度标签
+                        Text {
+                            anchors.top: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                            text: model.alt + "m"; color: "white"; style: Text.Outline; styleColor: "black"; font.pixelSize: 10
+                            visible: root.selectedIndex === index
+                        }
 
                         MouseArea {
                             anchors.fill: parent; preventStealing: true
@@ -451,7 +498,6 @@ Rectangle {
                 }
             }
 
-            // 2.4 离线 Home 点
             Item {
                 id: offlineHomeItem
                 visible: root.offlineHome !== null
@@ -474,6 +520,14 @@ Rectangle {
                     }
                     Connections { target: root; onSelectedIndexChanged: parent.requestPaint() }
                 }
+                // 离线 Home 点高度标签
+                Text {
+                    anchors.top: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                    text: (root.offlineHome ? root.offlineHome.altitude.toFixed(0) : "0") + "m";
+                    color: "white"; style: Text.Outline; styleColor: "black"; font.pixelSize: 10
+                    visible: root.selectedIndex === -2
+                }
+
                 MouseArea {
                     anchors.fill: parent; preventStealing: true
                     onClicked: root.selectPoint(-2)
@@ -481,7 +535,8 @@ Rectangle {
                         var pointInMap = mapContainer.mapFromItem(offlineHomeItem, mouse.x, mouse.y)
                         var calcLon = (pointInMap.x - mapContainer.width/2) / pixelsPerDegree + centerLon
                         var calcLat = centerLat - (pointInMap.y - mapContainer.height/2) / pixelsPerDegree
-                        var newCoord = QtPositioning.coordinate(calcLat, calcLon)
+                        // 离线拖拽保持原高度
+                        var newCoord = QtPositioning.coordinate(calcLat, calcLon, root.offlineHome.altitude)
                         root.setHomePoint(newCoord)
                         if (root.selectedIndex === -2) {
                             inputLat.text = newCoord.latitude.toFixed(6)
@@ -491,7 +546,7 @@ Rectangle {
                 }
             }
 
-            // 2.5 飞机
+            // 飞机 (不变)
             Item {
                 width: 60; height: 60; z: 50
                 scale: 1 / mapContainer.scale
@@ -532,7 +587,7 @@ Rectangle {
         }
     }
 
-    // HUD & Indicators (No Change)
+    // HUD & Indicators
     Rectangle {
         id: headingIndicator; z: 1000; width: 140; height: 140
         anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 20
@@ -586,7 +641,7 @@ Rectangle {
     }
 
     // =========================================================
-    //               PART 3: 右侧编辑器 (重构版)
+    //               PART 3: 右侧编辑器
     // =========================================================
     Rectangle {
         id: routePlannerPanel; z: 2000; width: 250
@@ -602,11 +657,9 @@ Rectangle {
             MouseArea { anchors.fill: parent; onClicked: root.isRoutePlannerOpen = false }
         }
 
-        // 面板内容区
         Column {
             anchors.fill: parent; anchors.topMargin: 45; anchors.leftMargin: 20; anchors.rightMargin: 20; spacing: 15
 
-            // 1. 动态标题
             Text {
                 text: root.selectedIndex === -1 ? "未选中点" :
                       (root.selectedIndex === -2 ? "编辑 Home 点" : "编辑 航点 " + (root.selectedIndex + 1))
@@ -614,14 +667,13 @@ Rectangle {
             }
             Rectangle { height: 1; width: parent.width; color: "#555" }
 
-            // 如果未选中任何点，显示提示
             Text {
                 visible: root.selectedIndex === -1
                 text: "请在地图上点击选择要编辑的点（Home点或航点）。"
                 color: "#888"; wrapMode: Text.WordWrap; width: parent.width; font.pixelSize: 14
             }
 
-            // --- 绝对坐标编辑区 ---
+            // --- 绝对坐标编辑区 (增加高度) ---
             Column {
                 visible: root.selectedIndex !== -1
                 width: parent.width; spacing: 10
@@ -646,6 +698,17 @@ Rectangle {
                         background: Rectangle{ color:"#EEE"; radius:4 }
                     }
                 }
+                // --- 新增：高度输入框 ---
+                Column {
+                    width: parent.width; spacing: 5
+                    Text { text: "高度 (Alt) 米:"; color: "#ccc"; font.pixelSize: 12 }
+                    TextField {
+                        id: inputAlt; width: parent.width; height: 30
+                        selectByMouse: true; color: "black"
+                        background: Rectangle{ color:"#EEE"; radius:4 }
+                    }
+                }
+
                 Button {
                     text: "直接更新坐标"; width: parent.width; height: 35
                     background: Rectangle { color: parent.down?"#004400":"#006400"; radius: 4 }
@@ -653,9 +716,10 @@ Rectangle {
                     onClicked: {
                         var lat = parseFloat(inputLat.text);
                         var lon = parseFloat(inputLon.text);
-                        if(!isNaN(lat)&&!isNaN(lon)) {
-                            if (root.selectedIndex === -2) root.setHomePoint(QtPositioning.coordinate(lat,lon));
-                            else if (root.selectedIndex >= 0) root.updateWaypointCoordinate(root.selectedIndex, lat, lon);
+                        var alt = parseFloat(inputAlt.text);
+                        if(!isNaN(lat) && !isNaN(lon) && !isNaN(alt)) {
+                            // 调用统一的更新函数
+                            root.updatePointData(root.selectedIndex, lat, lon, alt);
                         }
                     }
                 }
@@ -668,9 +732,8 @@ Rectangle {
                 visible: root.selectedIndex !== -1
                 width: parent.width; spacing: 10
 
-                Text { text: "2. 相对定位修改"; color: "#FF9800"; font.bold: true; font.pixelSize: 14 }
+                Text { text: "2. 相对定位修改 (2D)"; color: "#FF9800"; font.bold: true; font.pixelSize: 14 }
 
-                // 基准点选择
                 Column {
                     width: parent.width; spacing: 5
                     Text { text: "基准点 (Reference):"; color: "#ccc"; font.pixelSize: 12 }
@@ -682,7 +745,6 @@ Rectangle {
                     }
                 }
 
-                // 方位角和距离
                 Row {
                     width: parent.width; spacing: 10
                     Column {
@@ -714,23 +776,33 @@ Rectangle {
                         var dist = parseFloat(inputDist.text);
                         var angle = parseFloat(inputAngle.text);
                         var refIdx = refPointModel.get(refPointCombo.currentIndex).idx;
-
                         var refCoord = root.getCoordinateByIndex(refIdx);
 
                         if (!isNaN(dist) && !isNaN(angle) && refCoord && refCoord.isValid) {
-                            // 核心计算：从基准点出发，沿 angle 方向移动 dist 距离
                             var newCoord = refCoord.atDistanceAndAzimuth(dist, angle);
 
-                            // 更新到输入框
+                            // 更新输入框 (经纬度变了，高度保持输入框当前值)
                             inputLat.text = newCoord.latitude.toFixed(6);
                             inputLon.text = newCoord.longitude.toFixed(6);
 
-                            // 应用更新
-                            if (root.selectedIndex === -2) root.setHomePoint(newCoord);
-                            else if (root.selectedIndex >= 0) root.updateWaypointCoordinate(root.selectedIndex, newCoord.latitude, newCoord.longitude);
+                            // 调用更新 (高度使用当前输入框的值，不随相对移动变化)
+                            var currentAlt = parseFloat(inputAlt.text);
+                            if(isNaN(currentAlt)) currentAlt = 30; // 默认保护
+
+                            root.updatePointData(root.selectedIndex, newCoord.latitude, newCoord.longitude, currentAlt);
                         }
                     }
                 }
+            }
+
+            // --- 底部删除按钮 ---
+            Rectangle { visible: root.selectedIndex >= 0; height: 1; width: parent.width; color: "#555"; anchors.margins: 5 }
+            Button {
+                visible: root.selectedIndex >= 0 // Home点(-2)时不显示
+                text: "🗑️ 删除此点 (Delete)"; width: parent.width; height: 40
+                background: Rectangle { color: parent.down?"#8B0000":"#CC0000"; radius: 4 }
+                contentItem: Text { text: parent.text; color: "white"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                onClicked: root.deleteSelectedPoint()
             }
         }
     }
