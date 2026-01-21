@@ -16,26 +16,34 @@ void DroneBridge::toggleConnection() {
         m_timer->stop();
         m_satelliteCount = 0;
         m_batteryLevel = 0;
-
-        // 【新增】断开时信号归零
-        m_rssi = 0;
-
+        m_rssi = 0; // 断开时信号归零
         m_speed = 0.0;
         m_vSpeed = 0.0;
 
         emit satelliteCountChanged();
         emit batteryLevelChanged();
-        emit rssiChanged(); // 发送信号
+        emit rssiChanged();
         emit dataChanged();
     } else {
         m_timer->start(100);
         m_batteryLevel = 100;
-
-        // 【新增】连接时满信号
-        m_rssi = 100;
+        m_rssi = 100; // 连接时满信号
         emit rssiChanged();
     }
     emit connectionChanged();
+}
+
+// 【核心新增】实现坐标同步，允许QML控制C++数据
+void DroneBridge::setSimPosition(double lat, double lon, double alt) {
+    m_lat = lat;
+    m_lon = lon;
+
+    // 解析高度字符串并更新，确保手动控制时高度平滑衔接
+    m_altitude = QString::number(qMax(0.0, alt), 'f', 1);
+
+    // 触发信号更新界面
+    emit positionChanged();
+    emit dataChanged();
 }
 
 void DroneBridge::simulateFlight() {
@@ -52,11 +60,11 @@ void DroneBridge::simulateFlight() {
     }
     emit batteryLevelChanged();
 
-    // 【新增】遥控信号模拟 (90-100之间波动)
+    // 遥控信号模拟
     m_rssi = 90 + (qrand() % 11);
     emit rssiChanged();
 
-    // 运动模拟逻辑保持不变
+    // 运动模拟逻辑
     if (m_inputActiveCount > 0) {
         m_inputActiveCount--;
     } else {
@@ -74,7 +82,7 @@ void DroneBridge::simulateFlight() {
 }
 
 void DroneBridge::manualAltitude(double delta) {
-    if (!m_connected) return; // 移除之前的信号锁定逻辑，回归单纯控制
+    if (!m_connected) return;
     m_inputActiveCount = 5;
     double alt = m_altitude.toDouble() + delta;
     m_altitude = QString::number(qMax(0.0, alt), 'f', 1);

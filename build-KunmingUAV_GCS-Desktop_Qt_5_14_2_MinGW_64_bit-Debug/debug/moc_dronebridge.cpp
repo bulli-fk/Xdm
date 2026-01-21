@@ -22,8 +22,8 @@ QT_BEGIN_MOC_NAMESPACE
 QT_WARNING_PUSH
 QT_WARNING_DISABLE_DEPRECATED
 struct qt_meta_stringdata_DroneBridge_t {
-    QByteArrayData data[20];
-    char stringdata0[257];
+    QByteArrayData data[24];
+    char stringdata0[284];
 };
 #define QT_MOC_LITERAL(idx, ofs, len) \
     Q_STATIC_BYTE_ARRAY_DATA_HEADER_INITIALIZER_WITH_OFFSET(len, \
@@ -42,25 +42,30 @@ QT_MOC_LITERAL(6, 81, 19), // "batteryLevelChanged"
 QT_MOC_LITERAL(7, 101, 11), // "rssiChanged"
 QT_MOC_LITERAL(8, 113, 14), // "simulateFlight"
 QT_MOC_LITERAL(9, 128, 16), // "toggleConnection"
-QT_MOC_LITERAL(10, 145, 8), // "altitude"
-QT_MOC_LITERAL(11, 154, 15), // "horizontalSpeed"
-QT_MOC_LITERAL(12, 170, 13), // "verticalSpeed"
-QT_MOC_LITERAL(13, 184, 8), // "distance"
-QT_MOC_LITERAL(14, 193, 14), // "satelliteCount"
-QT_MOC_LITERAL(15, 208, 12), // "batteryLevel"
-QT_MOC_LITERAL(16, 221, 4), // "rssi"
-QT_MOC_LITERAL(17, 226, 8), // "latitude"
-QT_MOC_LITERAL(18, 235, 9), // "longitude"
-QT_MOC_LITERAL(19, 245, 11) // "isConnected"
+QT_MOC_LITERAL(10, 145, 14), // "setSimPosition"
+QT_MOC_LITERAL(11, 160, 3), // "lat"
+QT_MOC_LITERAL(12, 164, 3), // "lon"
+QT_MOC_LITERAL(13, 168, 3), // "alt"
+QT_MOC_LITERAL(14, 172, 8), // "altitude"
+QT_MOC_LITERAL(15, 181, 15), // "horizontalSpeed"
+QT_MOC_LITERAL(16, 197, 13), // "verticalSpeed"
+QT_MOC_LITERAL(17, 211, 8), // "distance"
+QT_MOC_LITERAL(18, 220, 14), // "satelliteCount"
+QT_MOC_LITERAL(19, 235, 12), // "batteryLevel"
+QT_MOC_LITERAL(20, 248, 4), // "rssi"
+QT_MOC_LITERAL(21, 253, 8), // "latitude"
+QT_MOC_LITERAL(22, 262, 9), // "longitude"
+QT_MOC_LITERAL(23, 272, 11) // "isConnected"
 
     },
     "DroneBridge\0dataChanged\0\0positionChanged\0"
     "connectionChanged\0satelliteCountChanged\0"
     "batteryLevelChanged\0rssiChanged\0"
     "simulateFlight\0toggleConnection\0"
-    "altitude\0horizontalSpeed\0verticalSpeed\0"
-    "distance\0satelliteCount\0batteryLevel\0"
-    "rssi\0latitude\0longitude\0isConnected"
+    "setSimPosition\0lat\0lon\0alt\0altitude\0"
+    "horizontalSpeed\0verticalSpeed\0distance\0"
+    "satelliteCount\0batteryLevel\0rssi\0"
+    "latitude\0longitude\0isConnected"
 };
 #undef QT_MOC_LITERAL
 
@@ -70,26 +75,27 @@ static const uint qt_meta_data_DroneBridge[] = {
        8,       // revision
        0,       // classname
        0,    0, // classinfo
-       8,   14, // methods
-      10,   62, // properties
+       9,   14, // methods
+      10,   74, // properties
        0,    0, // enums/sets
        0,    0, // constructors
        0,       // flags
        6,       // signalCount
 
  // signals: name, argc, parameters, tag, flags
-       1,    0,   54,    2, 0x06 /* Public */,
-       3,    0,   55,    2, 0x06 /* Public */,
-       4,    0,   56,    2, 0x06 /* Public */,
-       5,    0,   57,    2, 0x06 /* Public */,
-       6,    0,   58,    2, 0x06 /* Public */,
-       7,    0,   59,    2, 0x06 /* Public */,
+       1,    0,   59,    2, 0x06 /* Public */,
+       3,    0,   60,    2, 0x06 /* Public */,
+       4,    0,   61,    2, 0x06 /* Public */,
+       5,    0,   62,    2, 0x06 /* Public */,
+       6,    0,   63,    2, 0x06 /* Public */,
+       7,    0,   64,    2, 0x06 /* Public */,
 
  // slots: name, argc, parameters, tag, flags
-       8,    0,   60,    2, 0x08 /* Private */,
+       8,    0,   65,    2, 0x08 /* Private */,
 
  // methods: name, argc, parameters, tag, flags
-       9,    0,   61,    2, 0x02 /* Public */,
+       9,    0,   66,    2, 0x02 /* Public */,
+      10,    3,   67,    2, 0x02 /* Public */,
 
  // signals: parameters
     QMetaType::Void,
@@ -104,18 +110,19 @@ static const uint qt_meta_data_DroneBridge[] = {
 
  // methods: parameters
     QMetaType::Void,
+    QMetaType::Void, QMetaType::Double, QMetaType::Double, QMetaType::Double,   11,   12,   13,
 
  // properties: name, type, flags
-      10, QMetaType::QString, 0x00495001,
-      11, QMetaType::Double, 0x00495001,
-      12, QMetaType::Double, 0x00495001,
-      13, QMetaType::QString, 0x00495001,
-      14, QMetaType::Int, 0x00495001,
-      15, QMetaType::Int, 0x00495001,
-      16, QMetaType::Int, 0x00495001,
-      17, QMetaType::Double, 0x00495001,
-      18, QMetaType::Double, 0x00495001,
-      19, QMetaType::Bool, 0x00495001,
+      14, QMetaType::QString, 0x00495001,
+      15, QMetaType::Double, 0x00495001,
+      16, QMetaType::Double, 0x00495001,
+      17, QMetaType::QString, 0x00495001,
+      18, QMetaType::Int, 0x00495001,
+      19, QMetaType::Int, 0x00495001,
+      20, QMetaType::Int, 0x00495001,
+      21, QMetaType::Double, 0x00495001,
+      22, QMetaType::Double, 0x00495001,
+      23, QMetaType::Bool, 0x00495001,
 
  // properties: notify_signal_id
        0,
@@ -146,6 +153,7 @@ void DroneBridge::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id,
         case 5: _t->rssiChanged(); break;
         case 6: _t->simulateFlight(); break;
         case 7: _t->toggleConnection(); break;
+        case 8: _t->setSimPosition((*reinterpret_cast< double(*)>(_a[1])),(*reinterpret_cast< double(*)>(_a[2])),(*reinterpret_cast< double(*)>(_a[3]))); break;
         default: ;
         }
     } else if (_c == QMetaObject::IndexOfMethod) {
@@ -215,7 +223,6 @@ void DroneBridge::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id,
     } else if (_c == QMetaObject::ResetProperty) {
     }
 #endif // QT_NO_PROPERTIES
-    Q_UNUSED(_a);
 }
 
 QT_INIT_METAOBJECT const QMetaObject DroneBridge::staticMetaObject = { {
@@ -247,13 +254,13 @@ int DroneBridge::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 8)
+        if (_id < 9)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 8;
+        _id -= 9;
     } else if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
-        if (_id < 8)
+        if (_id < 9)
             *reinterpret_cast<int*>(_a[0]) = -1;
-        _id -= 8;
+        _id -= 9;
     }
 #ifndef QT_NO_PROPERTIES
     else if (_c == QMetaObject::ReadProperty || _c == QMetaObject::WriteProperty

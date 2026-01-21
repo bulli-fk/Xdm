@@ -17,7 +17,7 @@ class DroneBridge : public QObject
     Q_PROPERTY(int satelliteCount READ satelliteCount NOTIFY satelliteCountChanged)
     Q_PROPERTY(int batteryLevel READ batteryLevel NOTIFY batteryLevelChanged)
 
-    // 【新增】遥控信号强度属性
+    // 遥控信号强度属性
     Q_PROPERTY(int rssi READ rssi NOTIFY rssiChanged)
 
     Q_PROPERTY(double latitude READ latitude NOTIFY positionChanged)
@@ -35,7 +35,6 @@ public:
     int satelliteCount() const { return m_satelliteCount; }
     int batteryLevel() const { return m_batteryLevel; }
 
-    // 【新增】读取函数
     int rssi() const { return m_rssi; }
 
     double latitude() const { return m_lat; }
@@ -43,6 +42,9 @@ public:
     bool isConnected() const { return m_connected; }
 
     Q_INVOKABLE void toggleConnection();
+
+    // 【核心新增】允许 QML 强制同步坐标 (用于暂停任务时无缝切换到手动)
+    Q_INVOKABLE void setSimPosition(double lat, double lon, double alt);
 
     void manualAltitude(double delta);
     void manualYaw(double delta);
@@ -58,8 +60,6 @@ signals:
     void connectionChanged();
     void satelliteCountChanged();
     void batteryLevelChanged();
-
-    // 【新增】信号
     void rssiChanged();
 
 private:
@@ -70,8 +70,6 @@ private:
 
     int m_satelliteCount = 0;
     int m_batteryLevel = 0;
-
-    // 【新增】变量
     int m_rssi = 0;
 
     double m_lat = 25.04;

@@ -18,7 +18,7 @@ Rectangle {
     property bool isRouteSettingsOpen: false
 
     // =========================================================
-    //           0. 核心坐标与显示状态 (修复不刷新 + 修复HUD数据)
+    //           0. 核心坐标与显示状态
     // =========================================================
 
     // 模拟飞行时的实时数据缓存
@@ -101,7 +101,7 @@ Rectangle {
     }
 
     // =========================================================
-    //           2. 任务执行模拟逻辑 (核心修改)
+    //           2. 任务执行模拟逻辑 (最终完善版)
     // =========================================================
     property bool isMissionRunning: false
     property double simLat: 0
@@ -113,22 +113,27 @@ Rectangle {
     property int waitCounter: 0
     property var missionWaypoints: []
 
+    // 状态标记
+    property bool isRTHMode: false
+    property bool isPaused: false
+
     Timer {
         id: missionTimer
         interval: 30; repeat: true; running: false
         onTriggered: processMissionStep()
     }
 
+    // --- 开始 / 继续 任务 ---
     function startMission() {
-        // 自动容错：如果没有 Home 点，强制设置屏幕中心为 Home
         var home = getCurrentHome();
         if (!home) {
+            // 防空保护：无Home点则以屏幕中心为Home
             var defaultHome = QtPositioning.coordinate(centerLat, centerLon, 0);
             setHomePoint(defaultHome);
             home = getCurrentHome();
         }
 
-        // 初始化任务数据
+        // 无论开始还是继续，都更新航点列表防止参数变动
         missionWaypoints = [];
         var model = getCurrentModel();
         for(var i=0; i<model.count; i++){
@@ -137,27 +142,97 @@ Rectangle {
             missionWaypoints.push({ lat: item.lat, lon: item.lon, alt: ptAlt });
         }
 
-        // 初始化状态
-        simLat = home.latitude;
-        simLon = home.longitude;
-        simAlt = 0;
-        simHeading = 0;
+        if (isPaused) {
+            // 【情况 A：暂停后继续】
+            console.log("Resuming mission to next waypoint...");
 
-        // 重置速度显示
+            // 1. 从当前实际位置继续 (支持暂停后手动飞了一段再继续)
+            var curr = root.currentDisplayPoint;
+            simLat = curr.latitude;
+            simLon = curr.longitude;
+            simAlt = curr.altitude;
+            simHeading = root.getDroneRotation();
+
+            // 2. 关键：不重置 currentWpIndex，继续飞向暂停前的目标
+            isPaused = false;
+
+        } else {
+            // 【情况 B：全新开始】
+            console.log("Starting fresh mission from Home...");
+
+            // 1. 强制回到 Home 点 (满足要求：从H点出发)
+            simLat = home.latitude;
+            simLon = home.longitude;
+            simAlt = 0; // 地面起飞
+            simHeading = 0;
+
+            // 2. 重置索引到起飞阶段
+            currentWpIndex = -1;
+            waitCounter = 0;
+        }
+
+        // 公共初始化
         simHorizontalSpeed = 0;
         simVerticalSpeed = 0;
+        isRTHMode = false;
 
-        currentWpIndex = -1;
-        waitCounter = 0;
         isMissionRunning = true;
         missionTimer.start();
     }
 
+    // --- 暂停任务 ---
+    function pauseMission() {
+        if (!isMissionRunning) return;
+
+        missionTimer.stop();
+        isMissionRunning = false;
+        isRTHMode = false;
+
+        // 标记为暂停状态，以便下次点击执行时判定为"继续"
+        isPaused = true;
+
+        simHorizontalSpeed = 0;
+        simVerticalSpeed = 0;
+
+        // 同步坐标给后端，确保切换到手动控制时位置不跳变
+        droneBridge.setSimPosition(simLat, simLon, simAlt);
+    }
+
+    // --- 停止任务 (完全复位) ---
     function stopMission() {
         isMissionRunning = false;
+        isRTHMode = false;
+        // 停止意味着放弃当前进度，清除暂停标记
+        isPaused = false;
+
         simHorizontalSpeed = 0;
         simVerticalSpeed = 0;
         missionTimer.stop();
+        droneBridge.setSimPosition(simLat, simLon, simAlt);
+    }
+
+    // --- 一键返航 ---
+    function triggerRTH() {
+        var home = getCurrentHome();
+        if (!home) return;
+
+        // 获取当前位置作为起点
+        var curr = root.currentDisplayPoint;
+        simLat = curr.latitude;
+        simLon = curr.longitude;
+        simAlt = curr.altitude;
+
+        // 覆盖一切状态进入返航
+        missionWaypoints = []; // 清空航点，利用越界逻辑触发返航
+        currentWpIndex = 0;
+        checkAutoReturn.checked = true;
+
+        isRTHMode = true;
+        isPaused = false; // 返航不是暂停
+        isMissionRunning = true;
+
+        waitCounter = 0;
+        missionTimer.start();
     }
 
     // ---------------------- 模拟核心循环 ----------------------
@@ -173,7 +248,6 @@ Rectangle {
 
         // --- 阶段 1: 起飞 ---
         if (currentWpIndex === -1) {
-            // 起飞阶段：水平速度0，垂直速度+
             simHorizontalSpeed = 0;
             simVerticalSpeed = vSpeed;
 
@@ -197,28 +271,23 @@ Rectangle {
             simHeading = azi;
 
             if (dist > hSpeed * dt) {
-                // 移动中
-                simHorizontalSpeed = hSpeed; // 更新HUD显示速度
-
+                simHorizontalSpeed = hSpeed;
                 var newPos = currentPos.atDistanceAndAzimuth(hSpeed * dt, azi);
                 simLat = newPos.latitude;
                 simLon = newPos.longitude;
 
-                // 处理高度变化
                 if (Math.abs(simAlt - target.alt) > 0.1) {
                     var dir = target.alt > simAlt ? 1 : -1;
-                    simVerticalSpeed = dir * vSpeed; // 更新垂直速度显示
+                    simVerticalSpeed = dir * vSpeed;
                     simAlt += dir * vSpeed * dt;
                 } else {
                     simVerticalSpeed = 0;
                 }
             } else {
-                // 到达航点 -> 悬停
+                // 到达航点
                 simLat = target.lat;
                 simLon = target.lon;
                 simAlt = target.alt;
-
-                // 悬停时速度为0
                 simHorizontalSpeed = 0;
                 simVerticalSpeed = 0;
 
@@ -231,7 +300,7 @@ Rectangle {
             return;
         }
 
-        // --- 阶段 3: 任务结束/返航 ---
+        // --- 阶段 3: 任务结束/返航 (RTH 模式直接进这里) ---
         if (currentWpIndex >= missionWaypoints.length) {
             if (autoReturn) {
                 // 3.1 爬升至返航高度
@@ -246,13 +315,15 @@ Rectangle {
                     var home = getCurrentHome();
                     var curr = QtPositioning.coordinate(simLat, simLon);
                     var distH = curr.distanceTo(home);
-                    var aziH = curr.azimuthTo(home);
-                    simHeading = aziH;
+                    if (distH > 1.0) {
+                        var aziH = curr.azimuthTo(home);
+                        simHeading = aziH;
+                    }
 
                     if (distH > hSpeed * dt) {
                         simHorizontalSpeed = hSpeed;
                         simVerticalSpeed = 0;
-                        var nextH = curr.atDistanceAndAzimuth(hSpeed * dt, aziH);
+                        var nextH = curr.atDistanceAndAzimuth(hSpeed * dt, simHeading);
                         simLat = nextH.latitude;
                         simLon = nextH.longitude;
                     } else {
@@ -260,7 +331,7 @@ Rectangle {
                         simLat = home.latitude;
                         simLon = home.longitude;
                         simHorizontalSpeed = 0;
-                        simVerticalSpeed = -vSpeed; // 显示为负数代表下降
+                        simVerticalSpeed = -vSpeed;
 
                         simAlt -= vSpeed * dt;
                         if (simAlt <= 0) {
@@ -283,7 +354,7 @@ Rectangle {
     }
 
     // =========================================================
-    //           3. 数据模型 (保持不变)
+    //           3. 数据模型
     // =========================================================
     property var onlineHome: null
     property var onlinePath: []
@@ -440,8 +511,6 @@ Rectangle {
     // =========================================================
     //               PART 4: 地图显示
     // =========================================================
-
-    // --- 在线地图 ---
     Map {
         id: onlineMap
         anchors.fill: parent
@@ -543,7 +612,6 @@ Rectangle {
             }
         }
 
-        // --- 飞机 (在线) ---
         MapQuickItem {
             coordinate: root.currentDisplayPoint
             z: 1000; anchorPoint.x: 30; anchorPoint.y: 30
@@ -562,7 +630,6 @@ Rectangle {
         }
     }
 
-    // --- 离线地图 ---
     Item {
         id: offlineGroup
         anchors.fill: parent; visible: !root.isOnlineMode; clip: true
@@ -714,7 +781,6 @@ Rectangle {
                 }
             }
 
-            // --- 飞机 (离线) ---
             Item {
                 width: 60; height: 60; z: 50
                 scale: 1 / mapContainer.scale
@@ -733,9 +799,6 @@ Rectangle {
         }
     }
 
-    // ==========================================
-    //               右键菜单
-    // ==========================================
     Rectangle {
         id: contextMenu
         visible: false; z: 9999; width: 140; height: 110; color: "#CC222222"; radius: 8; border.color: "#666"
@@ -786,19 +849,16 @@ Rectangle {
         Rectangle { width: 2; height: 10; color: "red"; anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter }
     }
 
-    // HUD 文字信息 (关键修改：数据源切换)
     Column {
         z: 999; anchors.left: headingIndicator.right; anchors.bottom: parent.bottom; anchors.margins: 20; spacing: 5
         Text {
             text: "飞行高度: " + root.currentDisplayPoint.altitude.toFixed(1) + "m";
             color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black"
         }
-        // 修改：使用 getDisplayDistance()
         Text {
             text: "Home点距离: " + root.getDisplayDistance();
             color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black"
         }
-        // 修改：切换模拟/真实速度
         Text {
             text: "水平速度: " + (isMissionRunning ? root.simHorizontalSpeed.toFixed(1) : droneBridge.horizontalSpeed.toFixed(1)) + "m/s";
             color: "white"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black"
@@ -809,7 +869,7 @@ Rectangle {
         }
         Text {
             visible: isMissionRunning
-            text: "⚡ 任务执行中: WP " + (currentWpIndex + 1);
+            text: isRTHMode ? "🚀 返航中..." : "⚡ 任务执行中: WP " + (currentWpIndex + 1);
             color: "#00FF00"; font.pixelSize: 16; font.bold: true; style: Text.Outline; styleColor: "black"
         }
     }
@@ -977,24 +1037,58 @@ Rectangle {
 
             Rectangle { height: 1; width: parent.width; color: "#555"; anchors.margins: 10 }
 
+            // 1. 执行 / 继续 / 停止
             Button {
-                text: isMissionRunning ? "❌ 停止任务" : "▶️ 执行航线";
-                width: parent.width; height: 50
+                visible: !isRTHMode
+                // 文字逻辑更新：如果是暂停状态，显示"继续"
+                text: isMissionRunning ? "⏹ 停止任务 (Reset)" : (isPaused ? "▶️ 继续任务 (Resume)" : "▶️ 开始任务 (Start)")
+
+                width: parent.width; height: 40
                 background: Rectangle {
                     color: isMissionRunning ? "#8B0000" : "#006400"
-                    radius: 4; border.color: "white"; border.width: 2
+                    radius: 4; border.color: "white"; border.width: 1
                 }
                 contentItem: Text {
-                    text: parent.text; color: "white"; font.bold: true; font.pixelSize: 16
-                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                    text: parent.text; color: "white"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                 }
                 onClicked: {
                     if (isMissionRunning) stopMission();
                     else startMission();
                 }
             }
+
+            // 2. 暂停 (仅在运行中且非返航时显示)
+            Button {
+                visible: isMissionRunning && !isRTHMode
+                text: "⏸ 暂停任务 (手动控制)";
+                width: parent.width; height: 40
+                background: Rectangle {
+                    color: "#CC9900";
+                    radius: 4; border.color: "white"; border.width: 1
+                }
+                contentItem: Text {
+                    text: parent.text; color: "white"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                }
+                onClicked: root.pauseMission()
+            }
+
+            // 3. 一键返航 (始终显示，高优先级)
+            Button {
+                text: isRTHMode ? "🚀 正在返航中..." : "🏠 一键返航 (RTH)";
+                width: parent.width; height: 40
+                enabled: !isRTHMode // 返航中不可点击
+                background: Rectangle {
+                    color: isRTHMode ? "#00008B" : "#0044CC"
+                    radius: 4; border.color: "white"; border.width: 1
+                }
+                contentItem: Text {
+                    text: parent.text; color: "white"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                }
+                onClicked: root.triggerRTH()
+            }
+
             Text {
-                text: isMissionRunning ? "正在执行中..." : "点击执行开始模拟飞行";
+                text: isRTHMode ? "飞向 Home 点降落..." : (isMissionRunning ? "任务执行中..." : "点击执行开始模拟飞行");
                 color: "#888"; width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 12
             }
         }
