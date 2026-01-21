@@ -2,12 +2,11 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include <QQuickWidget>
+#include <QTimer>
 #include <QLabel>
 #include <QPushButton>
-#include <QTimer>
+#include <QQuickWidget>
 #include <QSet>
-#include <QFrame>
 #include "dronebridge.h"
 
 class MainWindow : public QMainWindow
@@ -15,15 +14,17 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
+    // 设置当前用户的接口
+    void setCurrentUser(const QString &username);
+
 protected:
-    // 事件过滤器和按键事件重写
     bool eventFilter(QObject *obj, QEvent *event) override;
-    void resizeEvent(QResizeEvent *e) override;
-    void keyPressEvent(QKeyEvent *e) override;
-    void keyReleaseEvent(QKeyEvent *e) override;
+    void resizeEvent(QResizeEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    void keyReleaseEvent(QKeyEvent *event) override;
 
 private slots:
     void onManualBtnClicked();
@@ -34,8 +35,8 @@ private:
     QQuickWidget *mapWidget;
     DroneBridge *myBridge;
 
-    // --- 顶部状态栏控件 ---
     QFrame *topBar;
+    QFrame *sideBar;
     QLabel *titleLabel;
     QLabel *satIcon;
     QLabel *satelliteLabel;
@@ -44,13 +45,12 @@ private:
     QPushButton *connectBtn;
     QLabel *statusInfo;
 
-    // --- 左侧按钮栏 ---
-    QFrame *sideBar;
+    // 左侧菜单按钮
     QPushButton *routePlanBtn;
     QPushButton *manualControlBtn;
-    QPushButton *systemSettingsBtn;
+    QPushButton *systemSettingsBtn; // 对应 "航线设置"
+    QPushButton *routeManagerBtn;   // 【新增】航线管理按钮
 
-    // --- 手动控制相关 ---
     QWidget *manualWindow;
     bool m_isManualActive;
     QSet<int> m_pressedKeys;

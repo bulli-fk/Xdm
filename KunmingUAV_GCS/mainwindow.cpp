@@ -29,7 +29,6 @@ MainWindow::MainWindow(QWidget *parent)
 
     mapWidget = new QQuickWidget(this);
     mapWidget->rootContext()->setContextProperty("droneBridge", myBridge);
-    // 请确保这里的路径指向您原本正确的 map.qml
     mapWidget->setSource(QUrl::fromLocalFile("D:/DMZbysj/dmzbysj/KunmingUAV_GCS/map.qml"));
     mapWidget->setResizeMode(QQuickWidget::SizeRootObjectToView);
     mapWidget->setStyleSheet("background: transparent;");
@@ -46,7 +45,7 @@ MainWindow::MainWindow(QWidget *parent)
     topBarLayout->addWidget(titleLabel);
     topBarLayout->addStretch(1);
 
-    // 1. 卫星图标
+    // 1. 卫星
     satIcon = new QLabel(this);
     satIcon->setPixmap(QPixmap(":/resources/resources/signal.png").scaled(18, 18, Qt::KeepAspectRatio));
     topBarLayout->addWidget(satIcon);
@@ -55,9 +54,8 @@ MainWindow::MainWindow(QWidget *parent)
     satelliteLabel->setStyleSheet("color: #00FF00; font-weight: bold; margin-right: 15px;");
     topBarLayout->addWidget(satelliteLabel);
 
-    // 2. 遥控信号模拟
+    // 2. 遥控
     QLabel *rcIcon = new QLabel(this);
-    // 请确保 rc_icon.png 已添加到资源文件
     rcIcon->setPixmap(QPixmap(":/resources/resources/rc_icon.png").scaled(18, 18, Qt::KeepAspectRatio));
     topBarLayout->addWidget(rcIcon);
 
@@ -65,7 +63,7 @@ MainWindow::MainWindow(QWidget *parent)
     rcLabel->setStyleSheet("color: #00FF00; font-weight: bold; margin-right: 15px;");
     topBarLayout->addWidget(rcLabel);
 
-    // 3. 电池图标
+    // 3. 电池
     batIcon = new QLabel(this);
     batIcon->setPixmap(QPixmap(":/resources/resources/battery.png").scaled(18, 18, Qt::KeepAspectRatio));
     topBarLayout->addWidget(batIcon);
@@ -91,6 +89,7 @@ MainWindow::MainWindow(QWidget *parent)
     sideBar->setStyleSheet("background-color: rgba(0, 0, 0, 150); border-radius: 8px;");
     QVBoxLayout *sideBtnLayout = new QVBoxLayout(sideBar);
 
+    // 统一样式的 Helper Lambda
     auto createBtn = [this](const QString &t) {
         QPushButton *b = new QPushButton(t, this);
         b->setFixedHeight(50);
@@ -101,12 +100,15 @@ MainWindow::MainWindow(QWidget *parent)
 
     routePlanBtn = createBtn("航线规划");
     manualControlBtn = createBtn("手动飞行");
-    // 【修改点 1】 将"系统设置" 改为 "航线设置"
     systemSettingsBtn = createBtn("航线设置");
+    routeManagerBtn = createBtn("航线管理"); // 【新增】创建按钮
 
+    // 按顺序添加到布局
     sideBtnLayout->addWidget(routePlanBtn);
     sideBtnLayout->addWidget(manualControlBtn);
     sideBtnLayout->addWidget(systemSettingsBtn);
+    sideBtnLayout->addWidget(routeManagerBtn); // 【新增】加入布局
+
     sideBtnLayout->addStretch(1);
     overlapLayout->addWidget(sideBar, 0, 0, Qt::AlignLeft | Qt::AlignVCenter);
 
@@ -114,7 +116,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_controlTimer, &QTimer::timeout, this, &MainWindow::processControlLoop);
     m_controlTimer->start(30);
 
-    // 按钮功能连接
+    // 信号连接
     connect(connectBtn, &QPushButton::clicked, myBridge, &DroneBridge::toggleConnection);
 
     connect(myBridge, &DroneBridge::connectionChanged, this, [=](){
@@ -141,6 +143,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(manualControlBtn, &QPushButton::clicked, this, &MainWindow::onManualBtnClicked);
 
+    // QML 交互信号
     connect(routePlanBtn, &QPushButton::clicked, this, [=](){
         QObject *rootObject = mapWidget->rootObject();
         if (rootObject) {
@@ -148,14 +151,26 @@ MainWindow::MainWindow(QWidget *parent)
         }
     });
 
-    // 【修改点 2】 连接"航线设置"按钮到 QML 的 toggleRouteSettings 函数
     connect(systemSettingsBtn, &QPushButton::clicked, this, [=](){
         QObject *rootObject = mapWidget->rootObject();
         if (rootObject) {
-            // 调用 QML 中新定义的切换航线设置面板函数
             QMetaObject::invokeMethod(rootObject, "toggleRouteSettings");
         }
     });
+
+    // 【新增】连接“航线管理”按钮 -> 调用 QML 的 openRouteManager
+    connect(routeManagerBtn, &QPushButton::clicked, this, [=](){
+        QObject *rootObject = mapWidget->rootObject();
+        if (rootObject) {
+            QMetaObject::invokeMethod(rootObject, "openRouteManager");
+        }
+    });
+}
+
+void MainWindow::setCurrentUser(const QString &username) {
+    if (myBridge) {
+        myBridge->setCurrentUsername(username);
+    }
 }
 
 void MainWindow::onManualBtnClicked() {
